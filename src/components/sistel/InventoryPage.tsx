@@ -54,14 +54,14 @@ export function InventoryPage<T>({
           <table className="w-full">
             <thead className="bg-muted/60">
               <tr>
-                {columns.map((c) => <Th key={c.header} className={c.className}>{c.header}</Th>)}
+                {columns.map((c) => <Th key={c.header} className={c.className ?? ""}>{c.header}</Th>)}
                 {editable && <Th className="text-right">Ações</Th>}
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
                 <tr key={rowKey(r)} className="hover:bg-muted/40">
-                  {columns.map((c) => <Td key={c.header} className={c.className}>{c.render(r)}</Td>)}
+                  {columns.map((c) => <Td key={c.header} className={c.className ?? ""}>{c.render(r)}</Td>)}
                   {editable && (
                     <Td className="text-right">
                       <button className="rounded p-1.5 text-muted-foreground hover:bg-muted" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
@@ -88,7 +88,7 @@ export function InventoryPage<T>({
             <div className="grid gap-4 p-6 sm:grid-cols-2">
               {fields.map((f) => (
                 <div key={f.name} className={f.full ? "col-span-full" : undefined}>
-                  <Label required={f.required}>{f.label}</Label>
+                  <Label required={f.required ?? false}>{f.label}</Label>
                   {f.options ? (
                     <select className="field">
                       <option>Selecione...</option>
