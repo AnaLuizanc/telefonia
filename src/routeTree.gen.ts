@@ -10,33 +10,80 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConsultaRouteImport } from './routes/consulta'
+import { Route as EmprestimosRouteImport } from './routes/emprestimos'
+import { Route as RamaisRouteImport } from './routes/ramais'
+import { Route as RelatoriosInatividadeRouteImport } from './routes/relatorios.inatividade'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConsultaRoute = ConsultaRouteImport.update({
+  id: '/consulta',
+  path: '/consulta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmprestimosRoute = EmprestimosRouteImport.update({
+  id: '/emprestimos',
+  path: '/emprestimos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RamaisRoute = RamaisRouteImport.update({
+  id: '/ramais',
+  path: '/ramais',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RelatoriosInatividadeRoute = RelatoriosInatividadeRouteImport.update({
+  id: '/relatorios/inatividade',
+  path: '/relatorios/inatividade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/consulta': typeof ConsultaRoute
+  '/emprestimos': typeof EmprestimosRoute
+  '/ramais': typeof RamaisRoute
+  '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/consulta': typeof ConsultaRoute
+  '/emprestimos': typeof EmprestimosRoute
+  '/ramais': typeof RamaisRoute
+  '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/consulta': typeof ConsultaRoute
+  '/emprestimos': typeof EmprestimosRoute
+  '/ramais': typeof RamaisRoute
+  '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/consulta' | '/emprestimos' | '/ramais' | '/relatorios/inatividade'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/consulta' | '/emprestimos' | '/ramais' | '/relatorios/inatividade'
+  id:
+    | '__root__'
+    | '/'
+    | '/consulta'
+    | '/emprestimos'
+    | '/ramais'
+    | '/relatorios/inatividade'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConsultaRoute: typeof ConsultaRoute
+  EmprestimosRoute: typeof EmprestimosRoute
+  RamaisRoute: typeof RamaisRoute
+  RelatoriosInatividadeRoute: typeof RelatoriosInatividadeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +95,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/consulta': {
+      id: '/consulta'
+      path: '/consulta'
+      fullPath: '/consulta'
+      preLoaderRoute: typeof ConsultaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/emprestimos': {
+      id: '/emprestimos'
+      path: '/emprestimos'
+      fullPath: '/emprestimos'
+      preLoaderRoute: typeof EmprestimosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ramais': {
+      id: '/ramais'
+      path: '/ramais'
+      fullPath: '/ramais'
+      preLoaderRoute: typeof RamaisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/relatorios/inatividade': {
+      id: '/relatorios/inatividade'
+      path: '/relatorios/inatividade'
+      fullPath: '/relatorios/inatividade'
+      preLoaderRoute: typeof RelatoriosInatividadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConsultaRoute: ConsultaRoute,
+  EmprestimosRoute: EmprestimosRoute,
+  RamaisRoute: RamaisRoute,
+  RelatoriosInatividadeRoute: RelatoriosInatividadeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
