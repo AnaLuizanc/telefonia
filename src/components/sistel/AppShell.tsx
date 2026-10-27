@@ -6,17 +6,17 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Item = { label: string; icon: typeof Activity; to?: "/" | "/ramais" | "/emprestimos" | "/relatorios/inatividade" };
+type Item = { label: string; icon: typeof Activity; to?: "/" | "/ramais" | "/emprestimos" | "/relatorios/inatividade" | "/fornecedores" | "/funcionarios" | "/aparelhos" | "/celulares" | "/chips" | "/contratos" | "/relatorios/inventario" | "/equipe" | "/logs" };
 const nav: { group: string; items: Item[] }[] = [
   { group: "Monitoramento", items: [{ label: "Painel em Tempo Real", icon: Activity, to: "/" }] },
   {
     group: "Inventário",
     items: [
-      { label: "Fornecedores", icon: Building2 },
-      { label: "Funcionários", icon: Users },
-      { label: "Aparelhos Fixos", icon: Phone },
-      { label: "Celulares Móveis", icon: Smartphone },
-      { label: "Chips", icon: CreditCard },
+      { label: "Fornecedores", icon: Building2, to: "/fornecedores" },
+      { label: "Funcionários", icon: Users, to: "/funcionarios" },
+      { label: "Aparelhos Fixos", icon: Phone, to: "/aparelhos" },
+      { label: "Celulares Móveis", icon: Smartphone, to: "/celulares" },
+      { label: "Chips", icon: CreditCard, to: "/chips" },
       { label: "Ramais", icon: Hash, to: "/ramais" },
     ],
   },
@@ -24,16 +24,16 @@ const nav: { group: string; items: Item[] }[] = [
   {
     group: "Governança",
     items: [
-      { label: "Contratos", icon: FileText },
+      { label: "Contratos", icon: FileText, to: "/contratos" },
       { label: "Relatórios de Inatividade", icon: FileWarning, to: "/relatorios/inatividade" },
-      { label: "Relatórios de Inventário", icon: ClipboardList },
+      { label: "Relatórios de Inventário", icon: ClipboardList, to: "/relatorios/inventario" },
     ],
   },
   {
     group: "Administração",
     items: [
-      { label: "Equipe e Permissões", icon: ShieldCheck },
-      { label: "Logs", icon: ScrollText },
+      { label: "Equipe e Permissões", icon: ShieldCheck, to: "/equipe" },
+      { label: "Logs", icon: ScrollText, to: "/logs" },
     ],
   },
 ];

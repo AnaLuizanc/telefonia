@@ -10,14 +10,38 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AparelhosRouteImport } from './routes/aparelhos'
+import { Route as CelularesRouteImport } from './routes/celulares'
+import { Route as ChipsRouteImport } from './routes/chips'
 import { Route as ConsultaRouteImport } from './routes/consulta'
+import { Route as ContratosRouteImport } from './routes/contratos'
 import { Route as EmprestimosRouteImport } from './routes/emprestimos'
+import { Route as EquipeRouteImport } from './routes/equipe'
+import { Route as FornecedoresRouteImport } from './routes/fornecedores'
+import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as LogsRouteImport } from './routes/logs'
 import { Route as RamaisRouteImport } from './routes/ramais'
 import { Route as RelatoriosInatividadeRouteImport } from './routes/relatorios.inatividade'
+import { Route as RelatoriosInventarioRouteImport } from './routes/relatorios.inventario'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AparelhosRoute = AparelhosRouteImport.update({
+  id: '/aparelhos',
+  path: '/aparelhos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CelularesRoute = CelularesRouteImport.update({
+  id: '/celulares',
+  path: '/celulares',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChipsRoute = ChipsRouteImport.update({
+  id: '/chips',
+  path: '/chips',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConsultaRoute = ConsultaRouteImport.update({
@@ -25,9 +49,34 @@ const ConsultaRoute = ConsultaRouteImport.update({
   path: '/consulta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContratosRoute = ContratosRouteImport.update({
+  id: '/contratos',
+  path: '/contratos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmprestimosRoute = EmprestimosRouteImport.update({
   id: '/emprestimos',
   path: '/emprestimos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EquipeRoute = EquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FornecedoresRoute = FornecedoresRouteImport.update({
+  id: '/fornecedores',
+  path: '/fornecedores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FuncionariosRoute = FuncionariosRouteImport.update({
+  id: '/funcionarios',
+  path: '/funcionarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogsRoute = LogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RamaisRoute = RamaisRouteImport.update({
@@ -40,50 +89,127 @@ const RelatoriosInatividadeRoute = RelatoriosInatividadeRouteImport.update({
   path: '/relatorios/inatividade',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RelatoriosInventarioRoute = RelatoriosInventarioRouteImport.update({
+  id: '/relatorios/inventario',
+  path: '/relatorios/inventario',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/aparelhos': typeof AparelhosRoute
+  '/celulares': typeof CelularesRoute
+  '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
+  '/contratos': typeof ContratosRoute
   '/emprestimos': typeof EmprestimosRoute
+  '/equipe': typeof EquipeRoute
+  '/fornecedores': typeof FornecedoresRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/logs': typeof LogsRoute
   '/ramais': typeof RamaisRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
+  '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/aparelhos': typeof AparelhosRoute
+  '/celulares': typeof CelularesRoute
+  '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
+  '/contratos': typeof ContratosRoute
   '/emprestimos': typeof EmprestimosRoute
+  '/equipe': typeof EquipeRoute
+  '/fornecedores': typeof FornecedoresRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/logs': typeof LogsRoute
   '/ramais': typeof RamaisRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
+  '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/aparelhos': typeof AparelhosRoute
+  '/celulares': typeof CelularesRoute
+  '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
+  '/contratos': typeof ContratosRoute
   '/emprestimos': typeof EmprestimosRoute
+  '/equipe': typeof EquipeRoute
+  '/fornecedores': typeof FornecedoresRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/logs': typeof LogsRoute
   '/ramais': typeof RamaisRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
+  '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/consulta' | '/emprestimos' | '/ramais' | '/relatorios/inatividade'
+    | '/'
+    | '/aparelhos'
+    | '/celulares'
+    | '/chips'
+    | '/consulta'
+    | '/contratos'
+    | '/emprestimos'
+    | '/equipe'
+    | '/fornecedores'
+    | '/funcionarios'
+    | '/logs'
+    | '/ramais'
+    | '/relatorios/inatividade'
+    | '/relatorios/inventario'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/consulta' | '/emprestimos' | '/ramais' | '/relatorios/inatividade'
+  to:
+    | '/'
+    | '/aparelhos'
+    | '/celulares'
+    | '/chips'
+    | '/consulta'
+    | '/contratos'
+    | '/emprestimos'
+    | '/equipe'
+    | '/fornecedores'
+    | '/funcionarios'
+    | '/logs'
+    | '/ramais'
+    | '/relatorios/inatividade'
+    | '/relatorios/inventario'
   id:
     | '__root__'
     | '/'
+    | '/aparelhos'
+    | '/celulares'
+    | '/chips'
     | '/consulta'
+    | '/contratos'
     | '/emprestimos'
+    | '/equipe'
+    | '/fornecedores'
+    | '/funcionarios'
+    | '/logs'
     | '/ramais'
     | '/relatorios/inatividade'
+    | '/relatorios/inventario'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AparelhosRoute: typeof AparelhosRoute
+  CelularesRoute: typeof CelularesRoute
+  ChipsRoute: typeof ChipsRoute
   ConsultaRoute: typeof ConsultaRoute
+  ContratosRoute: typeof ContratosRoute
   EmprestimosRoute: typeof EmprestimosRoute
+  EquipeRoute: typeof EquipeRoute
+  FornecedoresRoute: typeof FornecedoresRoute
+  FuncionariosRoute: typeof FuncionariosRoute
+  LogsRoute: typeof LogsRoute
   RamaisRoute: typeof RamaisRoute
   RelatoriosInatividadeRoute: typeof RelatoriosInatividadeRoute
+  RelatoriosInventarioRoute: typeof RelatoriosInventarioRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -95,6 +221,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/aparelhos': {
+      id: '/aparelhos'
+      path: '/aparelhos'
+      fullPath: '/aparelhos'
+      preLoaderRoute: typeof AparelhosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/celulares': {
+      id: '/celulares'
+      path: '/celulares'
+      fullPath: '/celulares'
+      preLoaderRoute: typeof CelularesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chips': {
+      id: '/chips'
+      path: '/chips'
+      fullPath: '/chips'
+      preLoaderRoute: typeof ChipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/consulta': {
       id: '/consulta'
       path: '/consulta'
@@ -102,11 +249,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsultaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contratos': {
+      id: '/contratos'
+      path: '/contratos'
+      fullPath: '/contratos'
+      preLoaderRoute: typeof ContratosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/emprestimos': {
       id: '/emprestimos'
       path: '/emprestimos'
       fullPath: '/emprestimos'
       preLoaderRoute: typeof EmprestimosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/equipe': {
+      id: '/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof EquipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fornecedores': {
+      id: '/fornecedores'
+      path: '/fornecedores'
+      fullPath: '/fornecedores'
+      preLoaderRoute: typeof FornecedoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/funcionarios': {
+      id: '/funcionarios'
+      path: '/funcionarios'
+      fullPath: '/funcionarios'
+      preLoaderRoute: typeof FuncionariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logs': {
+      id: '/logs'
+      path: '/logs'
+      fullPath: '/logs'
+      preLoaderRoute: typeof LogsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ramais': {
@@ -123,15 +305,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RelatoriosInatividadeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/relatorios/inventario': {
+      id: '/relatorios/inventario'
+      path: '/relatorios/inventario'
+      fullPath: '/relatorios/inventario'
+      preLoaderRoute: typeof RelatoriosInventarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AparelhosRoute: AparelhosRoute,
+  CelularesRoute: CelularesRoute,
+  ChipsRoute: ChipsRoute,
   ConsultaRoute: ConsultaRoute,
+  ContratosRoute: ContratosRoute,
   EmprestimosRoute: EmprestimosRoute,
+  EquipeRoute: EquipeRoute,
+  FornecedoresRoute: FornecedoresRoute,
+  FuncionariosRoute: FuncionariosRoute,
+  LogsRoute: LogsRoute,
   RamaisRoute: RamaisRoute,
   RelatoriosInatividadeRoute: RelatoriosInatividadeRoute,
+  RelatoriosInventarioRoute: RelatoriosInventarioRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
