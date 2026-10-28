@@ -43,12 +43,15 @@ function Contratos() {
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[
-        { name: "numero", label: "Nº do Contrato", required: true, mono: true, placeholder: "000/0000" },
-        { name: "fornecedor", label: "Fornecedor", required: true, options: ["Telefônica Brasil S.A. (Vivo)", "Claro S.A.", "Oi S.A.", "Intelbras S.A."] },
-        { name: "objeto", label: "Objeto", required: true, full: true },
-        { name: "inicio", label: "Início da Vigência", required: true, placeholder: "dd/mm/aaaa" },
-        { name: "fim", label: "Fim da Vigência", required: true, placeholder: "dd/mm/aaaa" },
-        { name: "valor", label: "Valor Total", required: true, mono: true, placeholder: "R$ 0,00" },
+        { name: "fornecedor", label: "Fornecedor", required: true, full: true, options: ["Telefônica Brasil S.A. (Vivo)", "Claro S.A.", "Oi S.A.", "Intelbras S.A."] },
+        { name: "objetoContrato", label: "Objeto do Contrato", required: true, full: true, type: "textarea", placeholder: "Locação de aparelhos fixos / fornecimento de linhas móveis" },
+        { name: "valorMensal", label: "Valor Mensal (R$)", required: true, type: "number", mono: true, placeholder: "0,00" },
+        { name: "quantidadeAparelhosFixos", label: "Qtd. de Aparelhos Fixos", type: "number", hint: "Deixe em branco para contratos de linhas móveis." },
+        { name: "dataInicioVigencia", label: "Início da Vigência", required: true, type: "date" },
+        { name: "dataFimVigencia", label: "Fim da Vigência", required: true, type: "date" },
+        { name: "metricasSla", label: "Métricas de SLA", full: true, type: "textarea", placeholder: "Ex: disponibilidade mínima de 99,5% ao mês" },
+        { name: "contratoPdf", label: "Contrato (PDF)", full: true, type: "file" },
+        { name: "status", label: "Status", required: true, options: ["Vigente", "A vencer", "Encerrado"] },
       ]}
     />
   );

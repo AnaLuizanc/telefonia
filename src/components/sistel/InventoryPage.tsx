@@ -11,7 +11,51 @@ export type Field = {
   placeholder?: string;
   options?: string[];
   full?: boolean;
+  /** Input kind. "permissions" renders a visualizar/gerenciar matrix for each module in `options`. */
+  type?: "text" | "textarea" | "date" | "datetime-local" | "number" | "password" | "email" | "url" | "tel" | "file" | "checkbox" | "permissions";
+  hint?: string;
 };
+
+function FieldInput({ f }: { f: Field }) {
+  const cls = f.mono ? "field font-mono" : "field";
+  if (f.options && f.type !== "permissions") {
+    return (
+      <select className="field">
+        <option>Selecione...</option>
+        {f.options.map((o) => <option key={o}>{o}</option>)}
+      </select>
+    );
+  }
+  switch (f.type) {
+    case "textarea":
+      return <textarea className="field min-h-20" rows={3} placeholder={f.placeholder} />;
+    case "checkbox":
+      return (
+        <label className="flex items-center gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+          <input type="checkbox" className="h-4 w-4" /> {f.placeholder ?? "Sim"}
+        </label>
+      );
+    case "file":
+      return <input type="file" accept="application/pdf" className="field file:mr-3 file:rounded file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm" />;
+    case "permissions":
+      return (
+        <table className="w-full text-sm">
+          <thead><tr><Th>Módulo</Th><Th className="text-center">Visualizar</Th><Th className="text-center">Gerenciar</Th></tr></thead>
+          <tbody className="divide-y">
+            {(f.options ?? []).map((m) => (
+              <tr key={m}>
+                <Td>{m}</Td>
+                <Td className="text-center"><input type="checkbox" aria-label={`Visualizar ${m}`} /></Td>
+                <Td className="text-center"><input type="checkbox" aria-label={`Gerenciar ${m}`} /></Td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    default:
+      return <input type={f.type ?? "text"} className={cls} placeholder={f.placeholder} />;
+  }
+}
 
 export type Column<T> = { header: string; className?: string; render: (row: T) => ReactNode };
 
@@ -80,23 +124,17 @@ export function InventoryPage<T>({
       {editable && open && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <div className="absolute inset-0 bg-navy/50" onClick={() => setOpen(false)} />
-          <div className="card-surface relative w-full max-w-lg">
+          <div className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
             <div className="flex items-center justify-between border-b px-6 py-4">
               <h2 className="text-lg font-semibold text-navy">{modalTitle}</h2>
               <button onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar"><X className="h-5 w-5" /></button>
             </div>
-            <div className="grid gap-4 p-6 sm:grid-cols-2">
+            <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
               {fields.map((f) => (
                 <div key={f.name} className={f.full ? "col-span-full" : undefined}>
                   <Label required={f.required}>{f.label}</Label>
-                  {f.options ? (
-                    <select className="field">
-                      <option>Selecione...</option>
-                      {f.options.map((o) => <option key={o}>{o}</option>)}
-                    </select>
-                  ) : (
-                    <input className={f.mono ? "field font-mono" : "field"} placeholder={f.placeholder} />
-                  )}
+                  <FieldInput f={f} />
+                  {f.hint && <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>}
                 </div>
               ))}
             </div>

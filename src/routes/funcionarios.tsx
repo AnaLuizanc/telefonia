@@ -41,12 +41,13 @@ function Funcionarios() {
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Desligado"}</Pill> },
       ]}
       fields={[
-        { name: "nome", label: "Nome Completo", required: true, full: true },
-        { name: "matricula", label: "Matrícula", required: true, mono: true, placeholder: "Ex: 12345" },
+        { name: "nomeCompleto", label: "Nome Completo", required: true, full: true },
+        { name: "matricula", label: "Matrícula", required: true, mono: true, placeholder: "Ex: 12345", hint: "Sincronizado do 1DOCGOV" },
         { name: "cpf", label: "CPF", required: true, mono: true, placeholder: "000.000.000-00" },
+        { name: "email", label: "E-mail", required: true, type: "email", placeholder: "nome@prefeitura.gov.br" },
+        { name: "ramalContato", label: "Ramal de Contato", mono: true, placeholder: "Ex: 4310" },
         { name: "setor", label: "Setor", required: true, options: ["Gabinete do Prefeito", "Fazenda · Tributação", "Saúde · UBS Centro", "Educação · EMEF Jardim", "Administração · Compras"] },
-        { name: "cargo", label: "Cargo", required: true },
-        { name: "email", label: "E-mail", full: true, placeholder: "nome@prefeitura.gov.br" },
+        { name: "status", label: "Status", required: true, options: ["Ativo", "Desligado"] },
       ]}
     />
   );

@@ -41,11 +41,16 @@ function Fornecedores() {
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "danger"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[
-        { name: "nome", label: "Razão Social", required: true, full: true, placeholder: "Nome da empresa" },
+        { name: "razaoSocial", label: "Razão Social", required: true, full: true, placeholder: "Nome da empresa" },
         { name: "cnpj", label: "CNPJ", required: true, mono: true, placeholder: "00.000.000/0000-00" },
-        { name: "tipo", label: "Tipo", required: true, options: ["Operadora", "Equipamentos", "Manutenção"] },
-        { name: "email", label: "E-mail de Contato", placeholder: "contato@empresa.com.br" },
-        { name: "telefone", label: "Telefone", placeholder: "(00) 0000-0000" },
+        { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
+        { name: "email", label: "E-mail", required: true, type: "email", placeholder: "contato@empresa.com.br" },
+        { name: "telefone", label: "Telefone", required: true, type: "tel", placeholder: "(00) 0000-0000" },
+        { name: "urlSite", label: "Site", type: "url", full: true, placeholder: "https://" },
+        { name: "emailSuporte", label: "E-mail de Suporte", type: "email", placeholder: "suporte@empresa.com.br" },
+        { name: "telefoneSuporte", label: "Telefone de Suporte", type: "tel", placeholder: "0800 000 0000" },
+        { name: "urlSiteSuporte", label: "Site de Suporte", type: "url", full: true, placeholder: "https://" },
+        { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
     />
   );

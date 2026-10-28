@@ -82,7 +82,19 @@ function Emprestimos() {
           </div>
         </Section>
 
-        <Section n={3} title="Respaldo Jurídico">
+        <Section n={3} title="Prazos e Conservação">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div><Label required>Data de Entrega</Label><input type="date" className="field" /></div>
+            <div><Label required>Devolução Prevista</Label><input type="date" className="field" /></div>
+            <div><Label>Devolução do Celular</Label><input type="date" className="field" /><p className="mt-1 text-xs text-muted-foreground">Preencher no momento da devolução.</p></div>
+            <div><Label>Devolução do Chip</Label><input type="date" className="field" /><p className="mt-1 text-xs text-muted-foreground">Permite devolução parcial.</p></div>
+            <div><Label required>Conservação na Entrega</Label><select className="field"><option>Selecione...</option><option>Novo</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
+            <div><Label>Conservação na Devolução</Label><select className="field"><option>Selecione...</option><option>Novo</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
+            <div className="md:col-span-2"><Label>Observações</Label><textarea className="field min-h-20" rows={3} /></div>
+          </div>
+        </Section>
+
+        <Section n={4} title="Respaldo Jurídico">
           <Label required>Termo de Responsabilidade Assinado (Memorando PDF)</Label>
           <label
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}

@@ -44,12 +44,14 @@ function Aparelhos() {
         { header: "Estado", render: (r) => <Pill tone={tone[r.estado as keyof typeof tone]}>{r.estado}</Pill> },
       ]}
       fields={[
-        { name: "modelo", label: "Modelo", required: true, options: ["Yealink T31P", "Grandstream GXP1610", "Intelbras TIP 125"] },
-        { name: "ip", label: "Endereço IP", required: true, mono: true, placeholder: "10.0.0.1" },
-        { name: "mac", label: "Endereço MAC", required: true, mono: true, placeholder: "00:00:00:00:00:00" },
-        { name: "serie", label: "Nº de Série / Patrimônio", mono: true },
-        { name: "local", label: "Localização", required: true, full: true, placeholder: "Setor, sala" },
-        { name: "estado", label: "Estado", required: true, options: ["Em uso", "Disponível", "Manutenção"] },
+        { name: "marca", label: "Marca", required: true, placeholder: "Ex: Yealink" },
+        { name: "modelo", label: "Modelo", required: true, placeholder: "Ex: T31P" },
+        { name: "tecnologia", label: "Tecnologia", required: true, options: ["SIP / VoIP", "IP PoE", "Analógico com ATA"] },
+        { name: "enderecoIp", label: "Endereço IP", required: true, mono: true, placeholder: "10.0.0.1" },
+        { name: "localizacao", label: "Localização", required: true, full: true, placeholder: "Setor, sala" },
+        { name: "statusConservacao", label: "Estado de Conservação", required: true, options: ["Novo", "Bom", "Regular", "Ruim"] },
+        { name: "statusOperacional", label: "Status Operacional", required: true, options: ["Disponível", "Em Uso", "Em Manutenção", "Inativo"] },
+        { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
     />
   );

@@ -75,7 +75,10 @@ function Ramais() {
               <div><Label required>Número do Ramal</Label><input className="field font-mono" placeholder="Ex: 4310" /></div>
               <div><Label required>Senha SIP</Label><input type="password" className="field" placeholder="••••••••" /></div>
               <div><Label required>Setor</Label><select className="field"><option>Selecione...</option><option>Saúde · UBS Centro</option><option>Fazenda · Tributação</option></select></div>
-              <div><Label required>Dotação Orçamentária</Label><select className="field"><option>Selecione...</option><option>04.01.04.122</option><option>10.01.10.301</option></select></div>
+              <div><Label required>Dotação Orçamentária</Label><select className="field"><option>Selecione...</option><option>04.01.04.122 · Administração Geral — Sec. de Administração</option><option>10.01.10.301 · Atenção Básica — Sec. de Saúde</option></select><p className="mt-1 text-xs text-muted-foreground">Define a finalidade e a secretaria responsável pelo custeio.</p></div>
+              <div><Label required>Status</Label><select className="field"><option>Ativo</option><option>Inativo</option></select></div>
+              <div><Label>Falhas Consecutivas</Label><input type="number" min={0} defaultValue={0} readOnly className="field bg-muted/40" /><p className="mt-1 text-xs text-muted-foreground">Atualizado pelo Motor de Rede.</p></div>
+              <div className="col-span-full"><Label>Observações</Label><textarea className="field min-h-20" rows={3} /></div>
               <button
                 type="button"
                 onClick={() => setVirtual(!virtual)}

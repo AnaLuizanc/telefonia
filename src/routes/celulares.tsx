@@ -43,12 +43,13 @@ function Celulares() {
         { header: "Estado", render: (r) => <Pill tone={tone[r.estado as keyof typeof tone]}>{r.estado}</Pill> },
       ]}
       fields={[
-        { name: "marca", label: "Marca", required: true, options: ["Samsung", "Motorola", "Xiaomi", "Apple"] },
-        { name: "modelo", label: "Modelo", required: true },
         { name: "imei", label: "IMEI", required: true, mono: true, placeholder: "15 dígitos" },
-        { name: "patrimonio", label: "Patrimônio", mono: true },
-        { name: "resp", label: "Responsável", full: true, options: ["Carlos Henrique Lima", "Fernanda Alves", "João Pedro Santos"] },
-        { name: "estado", label: "Estado", required: true, options: ["Em uso", "Em estoque", "Perdido/Roubado"] },
+        { name: "marca", label: "Marca", required: true, placeholder: "Ex: Samsung" },
+        { name: "modelo", label: "Modelo", required: true, placeholder: "Ex: Galaxy A34" },
+        { name: "dataAquisicao", label: "Data de Aquisição", required: true, type: "date" },
+        { name: "statusConservacao", label: "Estado de Conservação", required: true, options: ["Novo", "Bom", "Regular", "Ruim"] },
+        { name: "statusOperacional", label: "Status Operacional", required: true, options: ["Disponível", "Emprestado", "Em Manutenção"] },
+        { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
     />
   );

@@ -42,10 +42,15 @@ function Equipe() {
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[
-        { name: "nome", label: "Nome Completo", required: true, full: true },
-        { name: "email", label: "E-mail", required: true, full: true, placeholder: "nome@prefeitura.gov.br" },
-        { name: "perfil", label: "Perfil de Acesso", required: true, options: ["Administrador", "Gestor", "Operador", "Consulta"] },
+        { name: "funcionario", label: "Funcionário Vinculado", required: true, full: true, options: ["Marina Souza", "Paulo Ribeiro", "Ana Costa", "Lucas Martins"] },
+        { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash)." },
+        { name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: ["Operador", "Gestor", "Administrador"] },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
+        {
+          name: "permissoes", label: "Permissões por Módulo (Operador)", full: true, type: "permissions",
+          options: ["Inventário", "Ramais", "Empréstimos e Devoluções", "Contratos", "Relatórios", "Logs"],
+          hint: "Aplicável apenas ao perfil Operador, definido pelo Gestor.",
+        },
       ]}
     />
   );
