@@ -106,11 +106,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             Sistema Integrado de Monitoramento de Rede Telefônica e Gestão de Ativos
           </div>
           <div className="ml-auto flex items-center gap-4">
-            <div className="flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
+            {/* <div className="flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
               <span className="pulse-dot h-2 w-2 rounded-full bg-success" />
               <span className="hidden sm:inline">Varredura SIP UDP Ativa</span>
               <span className="sm:hidden">SIP Ativo</span>
-            </div>
+            </div> */}
             <div className="flex items-center gap-2">
               <div className="grid h-9 w-9 place-items-center rounded-full bg-navy text-xs font-semibold text-primary-foreground">MS</div>
               <div className="hidden leading-tight sm:block">
