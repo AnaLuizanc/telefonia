@@ -98,14 +98,14 @@ export function InventoryPage<T>({
           <table className="w-full">
             <thead className="bg-muted/60">
               <tr>
-                {columns.map((c) => <Th key={c.header} className={c.className}>{c.header}</Th>)}
+                {columns.map((c) => <Th key={c.header} className={c.className ?? ""}>{c.header}</Th>)}
                 {editable && <Th className="text-right">Ações</Th>}
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
                 <tr key={rowKey(r)} className="hover:bg-muted/40">
-                  {columns.map((c) => <Td key={c.header} className={c.className}>{c.render(r)}</Td>)}
+                  {columns.map((c) => <Td key={c.header} className={c.className ?? ""}>{c.render(r)}</Td>)}
                   {editable && (
                     <Td className="text-right">
                       <button className="rounded p-1.5 text-muted-foreground hover:bg-muted" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
