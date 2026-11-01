@@ -37,13 +37,13 @@ function Fornecedores() {
       ]}
       fields={[
         { name: "razaoSocial", label: "Razão Social", required: true, full: true, placeholder: "Nome da empresa" },
-        { name: "cnpj", label: "CNPJ", required: true, mono: true, placeholder: "00.000.000/0000-00" },
+        { name: "cnpj", label: "CNPJ", required: true, mono: true, mask: "cnpj", placeholder: "00.000.000/0000-00" },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
-        { name: "email", label: "E-mail", required: true, type: "email", placeholder: "contato@empresa.com.br" },
-        { name: "telefone", label: "Telefone", required: true, type: "tel", placeholder: "(00) 0000-0000" },
+        { name: "email", label: "E-mail", required: true, type: "email", mask: "email", placeholder: "contato@empresa.com.br" },
+        { name: "telefone", label: "Telefone", required: true, type: "tel", mask: "phone", placeholder: "(00) 0000-0000" },
         { name: "urlSite", label: "Site", type: "url", full: true, placeholder: "https://" },
-        { name: "emailSuporte", label: "E-mail de Suporte", type: "email", placeholder: "suporte@empresa.com.br" },
-        { name: "telefoneSuporte", label: "Telefone de Suporte", type: "tel", placeholder: "0800 000 0000" },
+        { name: "emailSuporte", label: "E-mail de Suporte", type: "email", mask: "email", placeholder: "suporte@empresa.com.br" },
+        { name: "telefoneSuporte", label: "Telefone de Suporte", type: "tel", mask: "phone", placeholder: "0800 000 0000" },
         { name: "urlSiteSuporte", label: "Site de Suporte", type: "url", full: true, placeholder: "https://" },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}

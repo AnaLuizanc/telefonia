@@ -38,8 +38,8 @@ function Chips() {
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[
-        { name: "numero", label: "Número da Linha", required: true, mono: true, type: "tel", placeholder: "(00) 90000-0000" },
-        { name: "iccid", label: "ICCID", required: true, mono: true, placeholder: "19-20 dígitos" },
+        { name: "numero", label: "Número da Linha", required: true, mono: true, type: "tel", mask: "phone", placeholder: "(00) 90000-0000" },
+        { name: "iccid", label: "ICCID", required: true, mono: true, mask: "iccid", placeholder: "19-20 dígitos" },
         { name: "planoDados", label: "Plano de Dados", required: true, placeholder: "Ex: Corporativo 20GB" },
         { name: "status", label: "Status", required: true, options: ["Disponível", "Em Uso", "Bloqueado", "Cancelado"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },

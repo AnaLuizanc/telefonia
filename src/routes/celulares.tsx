@@ -38,7 +38,7 @@ function Celulares() {
         { header: "Estado", render: (r) => <Pill tone={tone[r.estado as keyof typeof tone]}>{r.estado}</Pill> },
       ]}
       fields={[
-        { name: "imei", label: "IMEI", required: true, mono: true, placeholder: "15 dígitos" },
+        { name: "imei", label: "IMEI", required: true, mono: true, mask: "imei", placeholder: "15 dígitos" },
         { name: "marca", label: "Marca", required: true, placeholder: "Ex: Samsung" },
         { name: "modelo", label: "Modelo", required: true, placeholder: "Ex: Galaxy A34" },
         { name: "dataAquisicao", label: "Data de Aquisição", required: true, type: "date" },

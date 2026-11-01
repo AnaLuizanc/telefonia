@@ -37,9 +37,9 @@ function Funcionarios() {
       ]}
       fields={[
         { name: "nomeCompleto", label: "Nome Completo", required: true, full: true },
-        { name: "matricula", label: "Matrícula", required: true, mono: true, placeholder: "Ex: 12345", hint: "Sincronizado do 1DOCGOV" },
-        { name: "cpf", label: "CPF", required: true, mono: true, placeholder: "000.000.000-00" },
-        { name: "email", label: "E-mail", required: true, type: "email", placeholder: "nome@prefeitura.gov.br" },
+        { name: "matricula", label: "Matrícula", required: true, mono: true, mask: "matricula", placeholder: "Ex: 12345", hint: "Sincronizado do 1DOCGOV" },
+        { name: "cpf", label: "CPF", required: true, mono: true, mask: "cpf", placeholder: "000.000.000-00" },
+        { name: "email", label: "E-mail", required: true, type: "email", mask: "email", placeholder: "nome@prefeitura.gov.br" },
         { name: "ramalContato", label: "Ramal de Contato", mono: true, placeholder: "Ex: 4310" },
         { name: "setor", label: "Setor", required: true, options: setores },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },

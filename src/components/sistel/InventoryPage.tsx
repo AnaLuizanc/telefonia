@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Plus, Pencil, Search, X } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Td, Th } from "@/components/sistel/ui";
+import { masks, type MaskName } from "@/lib/masks";
 
 export type Field = {
   name: string;
@@ -14,7 +15,26 @@ export type Field = {
   /** Input kind. "permissions" renders a visualizar/gerenciar matrix for each module in `options`. */
   type?: "text" | "textarea" | "date" | "datetime-local" | "number" | "password" | "email" | "url" | "tel" | "file" | "checkbox" | "permissions";
   hint?: string;
+  /** Aplica máscara e limite de tamanho ao campo de texto. */
+  mask?: MaskName;
 };
+
+function MaskedInput({ f, cls }: { f: Field; cls: string }) {
+  const m = f.mask ? masks[f.mask] : undefined;
+  const [value, setValue] = useState("");
+  return (
+    <input
+      type={f.mask === "email" ? "email" : (f.type ?? "text")}
+      className={cls}
+      placeholder={f.placeholder}
+      value={value}
+      onChange={(e) => setValue(m ? m.format(e.target.value) : e.target.value)}
+      {...(m
+        ? { maxLength: m.maxLength, inputMode: m.inputMode, title: m.title, ...(m.pattern ? { pattern: m.pattern } : {}) }
+        : {})}
+    />
+  );
+}
 
 function FieldInput({ f }: { f: Field }) {
   const cls = f.mono ? "field font-mono" : "field";
@@ -53,7 +73,7 @@ function FieldInput({ f }: { f: Field }) {
         </table>
       );
     default:
-      return <input type={f.type ?? "text"} className={cls} placeholder={f.placeholder} />;
+      return <MaskedInput f={f} cls={cls} />;
   }
 }
 
