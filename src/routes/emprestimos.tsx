@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader } from "@/components/sistel/ui";
 import { cn } from "@/lib/utils";
+import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
 
 export const Route = createFileRoute("/emprestimos")({
   head: () => ({
@@ -14,6 +16,7 @@ export const Route = createFileRoute("/emprestimos")({
       { property: "og:description", content: "Registro de empréstimos de celulares e chips com termo de responsabilidade." },
     ],
   }),
+  loader: () => getEmprestimoOpcoes(),
   component: Emprestimos,
 });
 
@@ -30,6 +33,11 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 }
 
 function Emprestimos() {
+  const { celulares, chips } = Route.useLoaderData();
+  const buscar = useServerFn(buscarServidor);
+  const [q, setQ] = useState("");
+  const [servidor, setServidor] = useState<Awaited<ReturnType<typeof buscarServidor>>>(null);
+  const [buscou, setBuscou] = useState(false);
   const [file, setFile] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   return (
@@ -40,27 +48,34 @@ function Emprestimos() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input className="field pl-9" defaultValue="123.456.789-00" placeholder="CPF ou Matrícula" />
+              <input className="field pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="CPF ou Matrícula" />
             </div>
-            <Btn variant="navy">Buscar no 1DOCGOV</Btn>
+            <Btn variant="navy" onClick={async () => { setServidor(await buscar({ data: { q } })); setBuscou(true); }}>Buscar servidor</Btn>
           </div>
-          <div className="mt-4 flex items-center gap-4 rounded-md border bg-muted/40 p-4">
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-foreground"><User className="h-6 w-6" /></div>
-            <div className="grid flex-1 gap-1 text-sm sm:grid-cols-3">
-              <div><div className="text-xs text-muted-foreground">Nome</div><div className="font-medium">Carlos Henrique Almeida</div></div>
-              <div><div className="text-xs text-muted-foreground">Cargo</div><div className="font-medium">Agente de Fiscalização</div></div>
-              <div><div className="text-xs text-muted-foreground">Setor</div><div className="font-medium">Fazenda · Tributação</div></div>
-            </div>
-          </div>
-          <div className="mt-4 flex gap-3 rounded-md border border-l-4 border-warning border-l-destructive bg-warning/15 p-4">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
-            <div className="text-sm">
-              <div className="font-semibold text-destructive">Bloqueio Automático</div>
-              <p className="mt-0.5 text-warning-foreground">
-                <strong>Atenção:</strong> Este servidor possui pendência de devolução ativa (Celular IMEI 356938035643809). Regularize a devolução antes de registrar novo empréstimo.
-              </p>
-            </div>
-          </div>
+          {buscou && !servidor && <p className="mt-4 text-sm text-muted-foreground">Nenhum servidor encontrado para este CPF/matrícula.</p>}
+          {servidor && (
+            <>
+              <div className="mt-4 flex items-center gap-4 rounded-md border bg-muted/40 p-4">
+                <div className="grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-foreground"><User className="h-6 w-6" /></div>
+                <div className="grid flex-1 gap-1 text-sm sm:grid-cols-3">
+                  <div><div className="text-xs text-muted-foreground">Nome</div><div className="font-medium">{servidor.nome}</div></div>
+                  <div><div className="text-xs text-muted-foreground">E-mail</div><div className="font-medium">{servidor.email}</div></div>
+                  <div><div className="text-xs text-muted-foreground">Setor</div><div className="font-medium">{servidor.setor}</div></div>
+                </div>
+              </div>
+              {servidor.pendencia && (
+                <div className="mt-4 flex gap-3 rounded-md border border-l-4 border-warning border-l-destructive bg-warning/15 p-4">
+                  <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
+                  <div className="text-sm">
+                    <div className="font-semibold text-destructive">Bloqueio Automático</div>
+                    <p className="mt-0.5 text-warning-foreground">
+                      <strong>Atenção:</strong> Este servidor possui pendência de devolução ativa ({servidor.pendencia}). Regularize a devolução antes de registrar novo empréstimo.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </Section>
 
         <Section n={2} title="Seleção do Kit">
@@ -69,14 +84,14 @@ function Emprestimos() {
               <Label>Celular Móvel Disponível</Label>
               <div className="relative">
                 <Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select className="field pl-9"><option>Buscar por IMEI ou Modelo...</option><option>Samsung Galaxy A15 · IMEI 352099001761481</option><option>Motorola G24 · IMEI 359876050112233</option></select>
+                <select className="field pl-9"><option>Buscar por IMEI ou Modelo...</option>{celulares.map((o) => <option key={o}>{o}</option>)}</select>
               </div>
             </div>
             <div>
               <Label>Chip de Operadora Disponível</Label>
               <div className="relative">
                 <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select className="field pl-9"><option>Buscar por Número ou ICCID...</option><option>(11) 98877-1020 · ICCID 8955 0101 2233 4455</option><option>(11) 97766-3344 · ICCID 8955 0101 9988 7766</option></select>
+                <select className="field pl-9"><option>Buscar por Número ou ICCID...</option>{chips.map((o) => <option key={o}>{o}</option>)}</select>
               </div>
             </div>
           </div>
@@ -113,7 +128,7 @@ function Emprestimos() {
 
         <div className="flex justify-end gap-2">
           <Btn variant="outline">Cancelar</Btn>
-          <Btn disabled title="Bloqueado por pendência de devolução">Registrar Empréstimo</Btn>
+          <Btn disabled={!servidor || !!servidor.pendencia} {...(servidor?.pendencia ? { title: "Bloqueado por pendência de devolução" } : {})}>Registrar Empréstimo</Btn>
         </div>
       </div>
     </AppShell>

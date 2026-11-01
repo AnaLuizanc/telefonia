@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Search, PhoneCall, CheckCircle2, AlertTriangle, Building, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
+import { getDashboard } from "@/server/queries";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -13,19 +14,9 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Monitoramento em tempo real dos ramais da rede telefônica municipal." },
     ],
   }),
+  loader: () => getDashboard(),
   component: Dashboard,
 });
-
-const offline = [
-  { ramal: "2041", setor: "Saúde · UBS Centro", tipo: "Físico IP", ip: "10.12.4.41", falhas: 3, inicio: "27/10/2026 06:12", tempo: "2h 15min" },
-  { ramal: "2045", setor: "Saúde · UBS Centro", tipo: "Físico IP", ip: "10.12.4.45", falhas: 3, inicio: "27/10/2026 06:12", tempo: "2h 15min" },
-  { ramal: "3110", setor: "Educação · EMEF Jardim", tipo: "Virtual", ip: "sip:3110@pbx.pm.gov.br", falhas: 3, inicio: "26/10/2026 17:40", tempo: "14h 47min" },
-  { ramal: "1502", setor: "Fazenda · Tributação", tipo: "Físico IP", ip: "10.10.2.102", falhas: 3, inicio: "24/10/2026 09:05", tempo: "3d 23h" },
-  { ramal: "1507", setor: "Fazenda · Tributação", tipo: "Físico IP", ip: "10.10.2.107", falhas: 2, inicio: "27/10/2026 08:20", tempo: "7min" },
-  { ramal: "4201", setor: "Administração · Protocolo", tipo: "Virtual", ip: "sip:4201@pbx.pm.gov.br", falhas: 3, inicio: "15/10/2026 11:30", tempo: "11d 20h" },
-  { ramal: "2210", setor: "Saúde · Vigilância", tipo: "Físico IP", ip: "10.12.8.10", falhas: 3, inicio: "25/10/2026 14:02", tempo: "2d 18h" },
-  { ramal: "5003", setor: "Obras · Almoxarifado", tipo: "Físico IP", ip: "10.15.1.3", falhas: 3, inicio: "22/10/2026 07:55", tempo: "5d 0h" },
-];
 
 function Kpi({ label, value, icon: Icon, tone }: { label: string; value: string; icon: typeof Search; tone: string }) {
   return (
@@ -42,6 +33,7 @@ function Kpi({ label, value, icon: Icon, tone }: { label: string; value: string;
 }
 
 function Dashboard() {
+  const { total, ativos, inativos, setoresCriticos, offline } = Route.useLoaderData();
   const [q, setQ] = useState("");
   const [tipo, setTipo] = useState("todos");
   const rows = useMemo(
@@ -51,7 +43,7 @@ function Dashboard() {
           (r.ramal.includes(q) || r.ip.includes(q) || r.setor.toLowerCase().includes(q.toLowerCase())) &&
           (tipo === "todos" || (tipo === "fisico" ? r.tipo === "Físico IP" : r.tipo === "Virtual")),
       ),
-    [q, tipo],
+    [q, tipo, offline],
   );
   return (
     <AppShell>
@@ -61,10 +53,10 @@ function Dashboard() {
         actions={<Btn variant="outline"><RefreshCw className="h-4 w-4" /> Atualizar</Btn>}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Total de Ramais Monitorados" value="900" icon={PhoneCall} tone="text-navy" />
-        <Kpi label="Ramais Ativos · SIP 200 OK" value="872" icon={CheckCircle2} tone="text-success" />
-        <Kpi label="Ramais Inativos · Alerta de Auditoria" value="28" icon={AlertTriangle} tone="text-destructive" />
-        <Kpi label="Setores Críticos Afetados" value="4" icon={Building} tone="text-warning-foreground" />
+        <Kpi label="Total de Ramais Monitorados" value={String(total)} icon={PhoneCall} tone="text-navy" />
+        <Kpi label="Ramais Ativos · SIP 200 OK" value={String(ativos)} icon={CheckCircle2} tone="text-success" />
+        <Kpi label="Ramais Inativos · Alerta de Auditoria" value={String(inativos)} icon={AlertTriangle} tone="text-destructive" />
+        <Kpi label="Setores Críticos Afetados" value={String(setoresCriticos)} icon={Building} tone="text-warning-foreground" />
       </div>
 
       <div className="card-surface mt-6 grid gap-3 p-4 md:grid-cols-[2fr_1fr_1fr_1fr]">

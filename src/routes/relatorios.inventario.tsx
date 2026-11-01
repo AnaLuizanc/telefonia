@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Btn, Pill } from "@/components/sistel/ui";
+import { getInventario } from "@/server/queries";
 
 export const Route = createFileRoute("/relatorios/inventario")({
   head: () => ({
@@ -12,18 +13,12 @@ export const Route = createFileRoute("/relatorios/inventario")({
       { property: "og:description", content: "Posição consolidada do inventário de aparelhos, chips e ramais por setor." },
     ],
   }),
+  loader: () => getInventario(),
   component: RelatoriosInventario,
 });
 
-const rows = [
-  { setor: "Gabinete do Prefeito", fixos: 6, moveis: 3, chips: 3, ramais: 6 },
-  { setor: "Fazenda · Tributação", fixos: 14, moveis: 4, chips: 4, ramais: 14 },
-  { setor: "Saúde · UBS Centro", fixos: 9, moveis: 6, chips: 6, ramais: 10 },
-  { setor: "Educação · EMEF Jardim", fixos: 5, moveis: 2, chips: 2, ramais: 6 },
-  { setor: "Administração · Compras", fixos: 8, moveis: 3, chips: 3, ramais: 9 },
-];
-
 function RelatoriosInventario() {
+  const rows = Route.useLoaderData();
   return (
     <InventoryPage
       title="Relatórios de Inventário"

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
+import { getFuncionarios } from "@/server/queries";
 
 export const Route = createFileRoute("/funcionarios")({
   head: () => ({
@@ -11,18 +12,12 @@ export const Route = createFileRoute("/funcionarios")({
       { property: "og:description", content: "Cadastro de funcionários responsáveis por aparelhos e linhas." },
     ],
   }),
+  loader: () => getFuncionarios(),
   component: Funcionarios,
 });
 
-const rows = [
-  { matricula: "10234", nome: "Carlos Henrique Lima", setor: "Gabinete do Prefeito", cargo: "Chefe de Gabinete", ativo: true },
-  { matricula: "10871", nome: "Fernanda Alves", setor: "Fazenda · Tributação", cargo: "Analista Tributário", ativo: true },
-  { matricula: "11450", nome: "João Pedro Santos", setor: "Saúde · UBS Centro", cargo: "Coordenador", ativo: true },
-  { matricula: "09982", nome: "Patrícia Moreira", setor: "Educação · EMEF Jardim", cargo: "Diretora", ativo: false },
-  { matricula: "12005", nome: "Ricardo Teixeira", setor: "Administração · Compras", cargo: "Assistente Administrativo", ativo: true },
-];
-
 function Funcionarios() {
+  const { rows, setores } = Route.useLoaderData();
   return (
     <InventoryPage
       title="Funcionários"
@@ -32,13 +27,13 @@ function Funcionarios() {
       searchPlaceholder="Buscar por nome, matrícula ou setor..."
       rows={rows}
       rowKey={(r) => r.matricula}
-      searchText={(r) => `${r.nome} ${r.matricula} ${r.setor} ${r.cargo}`}
+      searchText={(r) => `${r.nome} ${r.matricula} ${r.setor} ${r.email}`}
       columns={[
         { header: "Matrícula", className: "font-mono font-semibold text-navy", render: (r) => r.matricula },
         { header: "Nome", render: (r) => <span className="font-medium">{r.nome}</span> },
         { header: "Setor", render: (r) => r.setor },
-        { header: "Cargo", className: "text-muted-foreground", render: (r) => r.cargo },
-        { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Desligado"}</Pill> },
+        { header: "E-mail", className: "text-muted-foreground", render: (r) => r.email },
+        { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[
         { name: "nomeCompleto", label: "Nome Completo", required: true, full: true },
@@ -46,8 +41,8 @@ function Funcionarios() {
         { name: "cpf", label: "CPF", required: true, mono: true, placeholder: "000.000.000-00" },
         { name: "email", label: "E-mail", required: true, type: "email", placeholder: "nome@prefeitura.gov.br" },
         { name: "ramalContato", label: "Ramal de Contato", mono: true, placeholder: "Ex: 4310" },
-        { name: "setor", label: "Setor", required: true, options: ["Gabinete do Prefeito", "Fazenda · Tributação", "Saúde · UBS Centro", "Educação · EMEF Jardim", "Administração · Compras"] },
-        { name: "status", label: "Status", required: true, options: ["Ativo", "Desligado"] },
+        { name: "setor", label: "Setor", required: true, options: setores },
+        { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
       ]}
     />
   );

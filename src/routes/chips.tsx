@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
+import { getChips } from "@/server/queries";
 
 export const Route = createFileRoute("/chips")({
   head: () => ({
@@ -11,19 +12,14 @@ export const Route = createFileRoute("/chips")({
       { property: "og:description", content: "Inventário de chips SIM, ICCID, linhas e operadoras." },
     ],
   }),
+  loader: () => getChips(),
   component: Chips,
 });
 
-const rows = [
-  { iccid: "8955 1010 2300 4567 8901", linha: "(38) 99101-0001", operadora: "Vivo", plano: "Corporativo 20GB", status: "Ativo" },
-  { iccid: "8955 0310 4500 1234 5678", linha: "(38) 99102-0002", operadora: "Claro", plano: "Corporativo 10GB", status: "Ativo" },
-  { iccid: "8955 1010 2300 9999 1122", linha: "(38) 99103-0003", operadora: "Vivo", plano: "Corporativo 20GB", status: "Estoque" },
-  { iccid: "8955 0310 4500 7777 3344", linha: "(38) 99104-0004", operadora: "Claro", plano: "Corporativo 10GB", status: "Bloqueado" },
-];
-
-const tone = { Ativo: "success", Estoque: "info", Bloqueado: "danger" } as const;
+const tone = { Ativo: "success", Disponível: "info", Bloqueado: "danger", Cancelado: "neutral" } as const;
 
 function Chips() {
+  const rows = Route.useLoaderData();
   return (
     <InventoryPage
       title="Chips"

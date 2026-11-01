@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
+import { getLogs } from "@/server/queries";
 
 export const Route = createFileRoute("/logs")({
   head: () => ({
@@ -11,20 +12,14 @@ export const Route = createFileRoute("/logs")({
       { property: "og:description", content: "Trilha de auditoria das ações realizadas no sistema." },
     ],
   }),
+  loader: () => getLogs(),
   component: Logs,
 });
-
-const rows = [
-  { id: "1", data: "27/10/2026 10:42:18", usuario: "Paulo Ribeiro", acao: "Criação", alvo: "Ramal 4310" },
-  { id: "2", data: "27/10/2026 10:15:03", usuario: "Ana Costa", acao: "Empréstimo", alvo: "Celular IMEI 356938035643809" },
-  { id: "3", data: "27/10/2026 09:50:47", usuario: "Marina Souza", acao: "Edição", alvo: "Contrato 045/2022" },
-  { id: "4", data: "26/10/2026 17:22:30", usuario: "Paulo Ribeiro", acao: "Exclusão", alvo: "Chip (38) 99104-0004" },
-  { id: "5", data: "26/10/2026 08:03:11", usuario: "Sistema", acao: "Varredura SIP", alvo: "6 ramais inativos detectados" },
-];
 
 const tone = { Criação: "success", Edição: "info", Exclusão: "danger", Empréstimo: "warning", "Varredura SIP": "neutral" } as const;
 
 function Logs() {
+  const rows = Route.useLoaderData();
   return (
     <InventoryPage
       title="Logs"

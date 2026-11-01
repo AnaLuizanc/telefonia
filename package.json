@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "node --env-file=.env --experimental-strip-types drizzle/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "overrides": {

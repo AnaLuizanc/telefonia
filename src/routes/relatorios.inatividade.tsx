@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Filter, FileDown, FileSpreadsheet } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
+import { getInatividade } from "@/server/queries";
 
 export const Route = createFileRoute("/relatorios/inatividade")({
   head: () => ({
@@ -12,18 +13,12 @@ export const Route = createFileRoute("/relatorios/inatividade")({
       { property: "og:description", content: "Relatório de indisponibilidade prolongada de ramais para glosa de faturas." },
     ],
   }),
+  loader: () => getInatividade(),
   component: Relatorio,
 });
 
-const rows = [
-  { r: "4201", ap: "Softphone · TelVox Contrato 012/2025", setor: "Administração · Protocolo", queda: "15/10/2026 11:30", ret: null, total: "11d 20h (284h)" },
-  { r: "5003", ap: "Yealink T31P · TelVox", setor: "Obras · Almoxarifado", queda: "22/10/2026 07:55", ret: null, total: "5d 0h (120h)" },
-  { r: "1502", ap: "Grandstream GXP1610 · NetCom", setor: "Fazenda · Tributação", queda: "24/10/2026 09:05", ret: null, total: "3d 23h (95h)" },
-  { r: "3020", ap: "Intelbras TIP 125 · NetCom", setor: "Educação · Secretaria", queda: "02/10/2026 08:00", ret: "14/10/2026 10:12", total: "12d 2h (290h)" },
-  { r: "2207", ap: "Yealink T31P · TelVox", setor: "Saúde · Vigilância", queda: "05/10/2026 13:40", ret: "17/10/2026 09:00", total: "11d 19h (283h)" },
-];
-
 function Relatorio() {
+  const { rows, totalHoras } = Route.useLoaderData();
   return (
     <AppShell>
       <PageHeader title="Relatório de Inatividade para Auditoria" subtitle="Base para glosa (abatimento) de faturas por indisponibilidade prolongada" />
@@ -39,7 +34,7 @@ function Relatorio() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
           <div>
             <h2 className="font-semibold text-navy">Ramais com indisponibilidade prolongada</h2>
-            <p className="text-xs text-muted-foreground">5 ramais · 1.072 horas acumuladas no período</p>
+            <p className="text-xs text-muted-foreground">{rows.length} ramais · {totalHoras.toLocaleString("pt-BR")} horas acumuladas no período</p>
           </div>
           <div className="flex gap-2">
             <Btn><FileDown className="h-4 w-4" /> Exportar PDF</Btn>
@@ -51,7 +46,7 @@ function Relatorio() {
             <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Aparelho / Fornecedor</Th><Th>Setor</Th><Th>Queda</Th><Th>Retorno</Th><Th className="text-right">Tempo Acumulado</Th></tr></thead>
             <tbody className="divide-y">
               {rows.map((r) => (
-                <tr key={r.r} className="hover:bg-muted/40">
+                <tr key={r.id} className="hover:bg-muted/40">
                   <Td className="font-mono font-semibold text-navy">{r.r}</Td>
                   <Td>{r.ap}</Td>
                   <Td>{r.setor}</Td>

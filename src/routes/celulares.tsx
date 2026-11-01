@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
+import { getCelulares } from "@/server/queries";
 
 export const Route = createFileRoute("/celulares")({
   head: () => ({
@@ -11,20 +12,14 @@ export const Route = createFileRoute("/celulares")({
       { property: "og:description", content: "Inventário de aparelhos celulares, IMEI e responsáveis." },
     ],
   }),
+  loader: () => getCelulares(),
   component: Celulares,
 });
 
-const rows = [
-  { imei: "356938035643809", modelo: "Samsung Galaxy A34", resp: "Carlos Henrique Lima", setor: "Gabinete do Prefeito", estado: "Em uso" },
-  { imei: "490154203237518", modelo: "Motorola Moto G54", resp: "João Pedro Santos", setor: "Saúde · UBS Centro", estado: "Em uso" },
-  { imei: "352099001761481", modelo: "Samsung Galaxy A14", resp: "—", setor: "Almoxarifado de TI", estado: "Em estoque" },
-  { imei: "867530902123456", modelo: "Xiaomi Redmi 12", resp: "Fernanda Alves", setor: "Fazenda · Tributação", estado: "Em uso" },
-  { imei: "359876543210987", modelo: "Motorola Moto E13", resp: "—", setor: "Almoxarifado de TI", estado: "Perdido/Roubado" },
-];
-
-const tone = { "Em uso": "success", "Em estoque": "info", "Perdido/Roubado": "danger" } as const;
+const tone = { Disponível: "info", Emprestado: "success", "Em Manutenção": "warning", Inativo: "danger" } as const;
 
 function Celulares() {
+  const rows = Route.useLoaderData();
   return (
     <InventoryPage
       title="Celulares Móveis"

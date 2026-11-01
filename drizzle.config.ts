@@ -6,6 +6,6 @@ export default defineConfig({
   out: "./drizzle/migrations",
   casing: "snake_case",
   dbCredentials: {
-    url: process.env["DATABASE_URL"] ?? "postgres://telefonia:telefonia@localhost:5432/telefonia",
+    url: process.env["DATABASE_URL"] ?? "postgres://telefonia:telefonia@localhost:5433/telefonia",
   },
 });

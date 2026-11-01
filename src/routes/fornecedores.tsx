@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
+import { getFornecedores } from "@/server/queries";
 
 export const Route = createFileRoute("/fornecedores")({
   head: () => ({
@@ -11,18 +12,12 @@ export const Route = createFileRoute("/fornecedores")({
       { property: "og:description", content: "Cadastro de fornecedores e operadoras de telefonia." },
     ],
   }),
+  loader: () => getFornecedores(),
   component: Fornecedores,
 });
 
-const rows = [
-  { cnpj: "02.558.157/0001-62", nome: "Telefônica Brasil S.A. (Vivo)", tipo: "Operadora", contato: "contato@vivo.com.br", ativo: true },
-  { cnpj: "40.432.544/0001-47", nome: "Claro S.A.", tipo: "Operadora", contato: "empresas@claro.com.br", ativo: true },
-  { cnpj: "33.000.118/0001-79", nome: "Oi S.A.", tipo: "Operadora", contato: "governo@oi.com.br", ativo: false },
-  { cnpj: "82.901.000/0001-27", nome: "Intelbras S.A.", tipo: "Equipamentos", contato: "vendas@intelbras.com.br", ativo: true },
-  { cnpj: "12.345.678/0001-90", nome: "TecnoVoz Comércio de Telefonia", tipo: "Equipamentos", contato: "comercial@tecnovoz.com.br", ativo: true },
-];
-
 function Fornecedores() {
+  const rows = Route.useLoaderData();
   return (
     <InventoryPage
       title="Fornecedores"
@@ -32,12 +27,12 @@ function Fornecedores() {
       searchPlaceholder="Buscar por nome ou CNPJ..."
       rows={rows}
       rowKey={(r) => r.cnpj}
-      searchText={(r) => `${r.nome} ${r.cnpj} ${r.tipo}`}
+      searchText={(r) => `${r.nome} ${r.cnpj} ${r.email}`}
       columns={[
         { header: "Razão Social", render: (r) => <span className="font-medium">{r.nome}</span> },
         { header: "CNPJ", className: "font-mono text-xs", render: (r) => r.cnpj },
-        { header: "Tipo", render: (r) => <Pill tone="neutral">{r.tipo}</Pill> },
-        { header: "Contato", className: "text-muted-foreground", render: (r) => r.contato },
+        { header: "Telefone", className: "font-mono text-xs", render: (r) => r.telefone },
+        { header: "Contato", className: "text-muted-foreground", render: (r) => r.email },
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "danger"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[

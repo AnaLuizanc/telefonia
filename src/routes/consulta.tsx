@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, Phone, MapPin, Landmark } from "lucide-react";
+import { Search, Phone, Landmark } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getConsulta } from "@/server/queries";
 
 export const Route = createFileRoute("/consulta")({
   head: () => ({
@@ -12,27 +13,18 @@ export const Route = createFileRoute("/consulta")({
       { property: "og:description", content: "Encontre telefones e ramais dos setores e serviços da Prefeitura Municipal." },
     ],
   }),
+  loader: () => getConsulta(),
   component: Consulta,
 });
 
-const secretarias = ["Todas", "Saúde", "Educação", "Administração", "Fazenda", "Obras", "Assistência Social"];
-const contatos = [
-  { setor: "UBS Centro · Recepção", sec: "Saúde", tel: "(11) 3456-2041", end: "Rua XV de Novembro, 210 · Centro" },
-  { setor: "Vigilância Sanitária", sec: "Saúde", tel: "(11) 3456-2210", end: "Av. Brasil, 1500 · Vila Nova" },
-  { setor: "Matrículas Escolares", sec: "Educação", tel: "(11) 3456-3100", end: "Praça da Matriz, 45 · Centro" },
-  { setor: "Protocolo Geral", sec: "Administração", tel: "(11) 3456-4201", end: "Paço Municipal · Térreo" },
-  { setor: "Recursos Humanos", sec: "Administração", tel: "(11) 3456-4200", end: "Paço Municipal · 2º andar" },
-  { setor: "IPTU e Tributação", sec: "Fazenda", tel: "(11) 3456-1502", end: "Paço Municipal · 1º andar" },
-  { setor: "Tapa-buraco e Manutenção", sec: "Obras", tel: "(11) 3456-5000", end: "Rua das Indústrias, 900" },
-  { setor: "CRAS Jardim", sec: "Assistência Social", tel: "(11) 3456-6120", end: "Rua das Flores, 77 · Jd. Primavera" },
-];
-
 function Consulta() {
+  const contatos = Route.useLoaderData();
+  const secretarias = useMemo(() => ["Todas", ...Array.from(new Set(contatos.map((c) => c.sec)))], [contatos]);
   const [q, setQ] = useState("");
   const [sec, setSec] = useState("Todas");
   const list = useMemo(
-    () => contatos.filter((c) => (sec === "Todas" || c.sec === sec) && `${c.setor} ${c.sec} ${c.tel}`.toLowerCase().includes(q.toLowerCase())),
-    [q, sec],
+    () => contatos.filter((c) => (sec === "Todas" || c.sec === sec) && `${c.setor} ${c.sec} ${c.ramais.join(" ")}`.toLowerCase().includes(q.toLowerCase())),
+    [q, sec, contatos],
   );
   return (
     <div className="min-h-screen">
@@ -67,10 +59,7 @@ function Consulta() {
             <article key={c.setor} className="card-surface p-5">
               <div className="text-xs font-semibold uppercase tracking-wide text-primary">{c.sec}</div>
               <h2 className="mt-1 text-lg font-semibold text-navy">{c.setor}</h2>
-              <a href={`tel:${c.tel.replace(/\D/g, "")}`} className="mt-3 flex items-center gap-2 font-mono text-lg font-medium text-foreground hover:text-primary">
-                <Phone className="h-4 w-4" /> {c.tel}
-              </a>
-              <div className="mt-2 flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {c.end}</div>
+              <div className="mt-3 flex items-center gap-2 font-mono text-lg font-medium text-foreground"><Phone className="h-4 w-4" /> Ramais: {c.ramais.join(", ")}</div>
             </article>
           ))}
           {list.length === 0 && <p className="col-span-full py-10 text-center text-muted-foreground">Nenhum contato encontrado.</p>}
