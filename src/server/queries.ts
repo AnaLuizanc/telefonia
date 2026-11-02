@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // Tudo que toca o banco é importado dinamicamente dentro dos handlers,
 // para que o cliente nunca carregue o driver do Postgres.
-const ctx = async () => {
+export const ctx = async () => {
   const [{ db }, schema, orm] = await Promise.all([import("./db"), import("../../drizzle/schema"), import("drizzle-orm")]);
   // `s` reúne as tabelas e os operadores (eq, and, isNull...) do drizzle-orm.
   return { db, s: { ...schema, ...orm } };
@@ -104,13 +104,17 @@ export const getEquipe = createServerFn({ method: "GET" }).handler(async () => {
 export const getAparelhos = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
   const rows = await db.select().from(s.aparelhoFixo).orderBy(s.aparelhoFixo.id);
-  return rows.map((r) => ({
-    id: r.id,
-    modelo: `${r.marca} ${r.modelo}`,
-    ip: r.enderecoIp ?? "—",
-    local: r.localizacao ?? "—",
-    estado: r.statusOperacional,
-  }));
+  const fornecedores = await db.select({ nome: s.fornecedor.razaoSocial }).from(s.fornecedor).orderBy(s.fornecedor.id);
+  return {
+    fornecedores: fornecedores.map((f) => f.nome),
+    rows: rows.map((r) => ({
+      id: r.id,
+      modelo: `${r.marca} ${r.modelo}`,
+      ip: r.enderecoIp ?? "—",
+      local: r.localizacao ?? "—",
+      estado: r.statusOperacional,
+    })),
+  };
 });
 
 export const getCelulares = createServerFn({ method: "GET" }).handler(async () => {
@@ -141,13 +145,17 @@ export const getChips = createServerFn({ method: "GET" }).handler(async () => {
     .from(s.chipOperadora)
     .innerJoin(s.fornecedor, s.eq(s.fornecedor.id, s.chipOperadora.fornecedorId))
     .orderBy(s.chipOperadora.id);
-  return rows.map(({ c, operadora }) => ({
-    iccid: c.iccid,
-    linha: c.numero,
-    operadora,
-    plano: c.planoDados ?? "—",
-    status: c.status,
-  }));
+  const fornecedores = await db.select({ nome: s.fornecedor.razaoSocial }).from(s.fornecedor).orderBy(s.fornecedor.id);
+  return {
+    fornecedores: fornecedores.map((f) => f.nome),
+    rows: rows.map(({ c, operadora }) => ({
+      iccid: c.iccid,
+      linha: c.numero,
+      operadora,
+      plano: c.planoDados ?? "—",
+      status: c.status,
+    })),
+  };
 });
 
 export const getLogs = createServerFn({ method: "GET" }).handler(async () => {
@@ -186,8 +194,8 @@ export const getRamais = createServerFn({ method: "GET" }).handler(async () => {
     .orderBy(s.aparelhoFixo.id);
   return {
     setores: setores.map((x) => x.nome),
-    dotacoes: dotacoes.map((d) => `${d.nome} · ${d.finalidade ?? ""} — ${d.secretariaResponsavel}`),
-    aparelhosLivres: livres.map(({ ap }) => `${ap.enderecoIp ?? "sem IP"} · ${ap.localizacao ?? ""}`),
+    dotacoes: dotacoes.map((d) => ({ value: d.nome, label: `${d.nome} · ${d.finalidade ?? ""} — ${d.secretariaResponsavel}` })),
+    aparelhosLivres: livres.map(({ ap }) => ({ value: ap.enderecoIp ?? "", label: `${ap.enderecoIp ?? "sem IP"} · ${ap.localizacao ?? ""}` })),
     rows: rows.map(({ r, setor, dot, ap }) => ({
       n: r.numero,
       setor,
@@ -312,8 +320,8 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
   const celulares = await db.select().from(s.celularMovel).where(s.eq(s.celularMovel.statusOperacional, "Disponível"));
   const chips = await db.select().from(s.chipOperadora).where(s.eq(s.chipOperadora.status, "Disponível"));
   return {
-    celulares: celulares.map((c) => `${c.marca} ${c.modelo} · IMEI ${c.imei}`),
-    chips: chips.map((c) => `${c.numero} · ICCID ${c.iccid}`),
+    celulares: celulares.map((c) => ({ value: c.imei, label: `${c.marca} ${c.modelo} · IMEI ${c.imei}` })),
+    chips: chips.map((c) => ({ value: c.numero, label: `${c.numero} · ICCID ${c.iccid}` })),
   };
 });
 
@@ -347,6 +355,7 @@ export const buscarServidor = createServerFn({ method: "POST" })
       );
     const itens = pend.flatMap((p) => [p.imei ? `Celular IMEI ${p.imei}` : null, p.numero ? `Chip ${p.numero}` : null]).filter((x): x is string => x !== null);
     return {
+      id: hit.f.id,
       nome: hit.f.nomeCompleto,
       email: hit.f.email ?? "—",
       setor: hit.setor,

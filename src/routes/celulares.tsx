@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getCelulares } from "@/server/queries";
+import { criarCelular } from "@/server/mutations";
 
 export const Route = createFileRoute("/celulares")({
   head: () => ({
@@ -46,6 +47,7 @@ function Celulares() {
         { name: "statusOperacional", label: "Status Operacional", required: true, options: ["Disponível", "Emprestado", "Em Manutenção"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
+      onSave={(data) => criarCelular({ data: data as any })}
     />
   );
 }

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getFuncionarios } from "@/server/queries";
+import { criarFuncionario } from "@/server/mutations";
 
 export const Route = createFileRoute("/funcionarios")({
   head: () => ({
@@ -41,9 +42,10 @@ function Funcionarios() {
         { name: "cpf", label: "CPF", required: true, mono: true, mask: "cpf", placeholder: "000.000.000-00" },
         { name: "email", label: "E-mail", required: true, type: "email", mask: "email", placeholder: "nome@prefeitura.gov.br" },
         { name: "ramalContato", label: "Ramal de Contato", mono: true, placeholder: "Ex: 4310" },
-        { name: "setor", label: "Setor", required: true, options: setores },
+        { name: "setorNome", label: "Setor", required: true, options: setores },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
       ]}
+      onSave={(data) => criarFuncionario({ data: data as any })}
     />
   );
 }

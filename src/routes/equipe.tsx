@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getEquipe } from "@/server/queries";
+import { criarUsuario } from "@/server/mutations";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -38,7 +39,7 @@ function Equipe() {
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[
-        { name: "funcionario", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios },
+        { name: "funcionarioNome", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios },
         { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash)." },
         { name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: ["Operador", "Gestor", "Administrador"] },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
@@ -48,6 +49,7 @@ function Equipe() {
           hint: "Aplicável apenas ao perfil Operador, definido pelo Gestor.",
         },
       ]}
+      onSave={(data) => criarUsuario({ data: data as any })}
     />
   );
 }

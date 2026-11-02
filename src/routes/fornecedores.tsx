@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getFornecedores } from "@/server/queries";
+import { criarFornecedor } from "@/server/mutations";
 
 export const Route = createFileRoute("/fornecedores")({
   head: () => ({
@@ -47,6 +48,7 @@ function Fornecedores() {
         { name: "urlSiteSuporte", label: "Site de Suporte", type: "url", full: true, placeholder: "https://" },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
+      onSave={(data) => criarFornecedor({ data: data as any })}
     />
   );
 }

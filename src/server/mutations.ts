@@ -1,0 +1,358 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { randomBytes, scryptSync } from "node:crypto";
+import { ctx } from "./queries";
+
+function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `scrypt$${salt}$${scryptSync(password, salt, 64).toString("hex")}`;
+}
+
+export const criarFornecedor = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      razaoSocial: z.string().min(1, "Razão Social é obrigatória"),
+      cnpj: z.string().min(1, "CNPJ é obrigatório"),
+      status: z.string().default("Ativo"),
+      email: z.string().optional(),
+      telefone: z.string().optional(),
+      urlSite: z.string().optional(),
+      emailSuporte: z.string().optional(),
+      telefoneSuporte: z.string().optional(),
+      urlSiteSuporte: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const [inserted] = await db
+      .insert(s.fornecedor)
+      .values({
+        razaoSocial: data.razaoSocial,
+        cnpj: data.cnpj,
+        status: data.status,
+        email: data.email || null,
+        telefone: data.telefone || null,
+        urlSite: data.urlSite || null,
+        emailSuporte: data.emailSuporte || null,
+        telefoneSuporte: data.telefoneSuporte || null,
+        urlSiteSuporte: data.urlSiteSuporte || null,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarContrato = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      fornecedorNome: z.string().min(1, "Selecione o Fornecedor"),
+      objetoContrato: z.string().min(1, "Objeto do Contrato é obrigatório"),
+      valorMensal: z.string().min(1, "Valor mensal é obrigatório"),
+      quantidadeAparelhosFixos: z.string().optional(),
+      dataInicioVigencia: z.string().min(1, "Data de Início é obrigatória"),
+      dataFimVigencia: z.string().min(1, "Data de Fim é obrigatória"),
+      metricasSla: z.string().optional(),
+      status: z.string().default("Vigente"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const forn = await db.query.fornecedor.findFirst({
+      where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+    });
+    if (!forn) throw new Error("Fornecedor não encontrado");
+
+    const [inserted] = await db
+      .insert(s.contratoTelefonia)
+      .values({
+        fornecedorId: forn.id,
+        objetoContrato: data.objetoContrato,
+        valorMensal: data.valorMensal.replace(/[^\d.,]/g, "").replace(",", "."),
+        quantidadeAparelhosFixos: data.quantidadeAparelhosFixos ? Number(data.quantidadeAparelhosFixos) : null,
+        dataInicioVigencia: data.dataInicioVigencia,
+        dataFimVigencia: data.dataFimVigencia,
+        metricasSla: data.metricasSla || null,
+        contratoPdf: `contratos/${Date.now()}.pdf`,
+        status: data.status,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarFuncionario = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      nomeCompleto: z.string().min(1, "Nome completo é obrigatório"),
+      matricula: z.string().min(1, "Matrícula é obrigatória"),
+      cpf: z.string().min(1, "CPF é obrigatório"),
+      email: z.string().min(1, "E-mail é obrigatório"),
+      ramalContato: z.string().optional(),
+      setorNome: z.string().min(1, "Setor é obrigatório"),
+      status: z.string().default("Ativo"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const st = await db.query.setor.findFirst({
+      where: s.eq(s.setor.nome, data.setorNome),
+    });
+    if (!st) throw new Error("Setor não encontrado");
+
+    const [inserted] = await db
+      .insert(s.funcionario)
+      .values({
+        setorId: st.id,
+        nomeCompleto: data.nomeCompleto,
+        matricula: data.matricula,
+        cpf: data.cpf,
+        email: data.email,
+        ramalContato: data.ramalContato || null,
+        status: data.status,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarAparelho = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      fornecedorNome: z.string().min(1, "Fornecedor é obrigatório"),
+      marca: z.string().min(1, "Marca é obrigatória"),
+      modelo: z.string().min(1, "Modelo é obrigatório"),
+      tecnologia: z.string().min(1, "Tecnologia é obrigatória"),
+      enderecoIp: z.string().optional(),
+      localizacao: z.string().optional(),
+      statusConservacao: z.string().min(1, "Estado de Conservação é obrigatório"),
+      statusOperacional: z.string().min(1, "Status Operacional é obrigatório"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const forn = await db.query.fornecedor.findFirst({
+      where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+    });
+    if (!forn) throw new Error("Fornecedor não encontrado");
+
+    const [inserted] = await db
+      .insert(s.aparelhoFixo)
+      .values({
+        fornecedorId: forn.id,
+        marca: data.marca,
+        modelo: data.modelo,
+        tecnologia: data.tecnologia,
+        enderecoIp: data.enderecoIp || null,
+        localizacao: data.localizacao || null,
+        statusConservacao: data.statusConservacao,
+        statusOperacional: data.statusOperacional,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarCelular = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      imei: z.string().min(1, "IMEI é obrigatório"),
+      marca: z.string().min(1, "Marca é obrigatória"),
+      modelo: z.string().min(1, "Modelo é obrigatório"),
+      dataAquisicao: z.string().optional(),
+      statusConservacao: z.string().min(1, "Conservação é obrigatória"),
+      statusOperacional: z.string().min(1, "Status operacional é obrigatório"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const [inserted] = await db
+      .insert(s.celularMovel)
+      .values({
+        imei: data.imei,
+        marca: data.marca,
+        modelo: data.modelo,
+        dataAquisicao: data.dataAquisicao || null,
+        statusConservacao: data.statusConservacao,
+        statusOperacional: data.statusOperacional,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarChip = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      fornecedorNome: z.string().min(1, "Fornecedor é obrigatório"),
+      numero: z.string().min(1, "Número é obrigatório"),
+      iccid: z.string().min(1, "ICCID é obrigatório"),
+      planoDados: z.string().optional(),
+      status: z.string().default("Ativo"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const forn = await db.query.fornecedor.findFirst({
+      where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+    });
+    if (!forn) throw new Error("Fornecedor não encontrado");
+
+    const [inserted] = await db
+      .insert(s.chipOperadora)
+      .values({
+        fornecedorId: forn.id,
+        numero: data.numero,
+        iccid: data.iccid,
+        planoDados: data.planoDados || null,
+        status: data.status,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarUsuario = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      funcionarioNome: z.string().min(1, "Funcionário é obrigatório"),
+      senha: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+      perfilAcesso: z.string().min(1, "Perfil de acesso é obrigatório"),
+      status: z.string().default("Ativo"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const f = await db.query.funcionario.findFirst({
+      where: s.eq(s.funcionario.nomeCompleto, data.funcionarioNome),
+    });
+    if (!f) throw new Error("Funcionário não encontrado");
+
+    const [inserted] = await db
+      .insert(s.usuario)
+      .values({
+        funcionarioId: f.id,
+        senhaHash: hashPassword(data.senha),
+        perfilAcesso: data.perfilAcesso,
+        status: data.status,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarRamal = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      numero: z.string().min(1, "Número do ramal é obrigatório"),
+      senhaSip: z.string().optional(),
+      setorNome: z.string().min(1, "Setor é obrigatório"),
+      dotacaoNome: z.string().min(1, "Dotação é obrigatória"),
+      status: z.string().default("Ativo"),
+      ehVirtual: z.boolean().default(false),
+      aparelhoIp: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const st = await db.query.setor.findFirst({
+      where: s.eq(s.setor.nome, data.setorNome),
+    });
+    if (!st) throw new Error("Setor não encontrado");
+
+    const dotNomeLimpo = data.dotacaoNome.split("·")[0]?.trim() || data.dotacaoNome;
+    const dot = await db.query.dotacao.findFirst({
+      where: s.eq(s.dotacao.nome, dotNomeLimpo),
+    });
+    if (!dot) throw new Error("Dotação não encontrada");
+
+    let apId: number | null = null;
+    if (!data.ehVirtual && data.aparelhoIp) {
+      const ip = data.aparelhoIp.split("·")[0]?.trim() || data.aparelhoIp;
+      const ap = await db.query.aparelhoFixo.findFirst({
+        where: s.eq(s.aparelhoFixo.enderecoIp, ip),
+      });
+      if (ap) apId = ap.id;
+    }
+
+    const [inserted] = await db
+      .insert(s.ramal)
+      .values({
+        numero: data.numero,
+        senhaSip: data.senhaSip ? hashPassword(data.senhaSip) : null,
+        setorId: st.id,
+        dotacaoId: dot.id,
+        status: data.status,
+        ehVirtual: data.ehVirtual,
+        aparelhoFixoId: apId,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const criarEmprestimo = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      funcionarioId: z.number({ required_error: "Funcionário é obrigatório" }),
+      celularImei: z.string().optional(),
+      chipNumero: z.string().optional(),
+      dataEntrega: z.string().min(1, "Data de entrega é obrigatória"),
+      dataDevolucaoPrevista: z.string().optional(),
+      conservacaoEntrega: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+
+    let celId: number | null = null;
+    if (data.celularImei) {
+      const cel = await db.query.celularMovel.findFirst({
+        where: s.eq(s.celularMovel.imei, data.celularImei),
+      });
+      if (cel) {
+        celId = cel.id;
+        await db
+          .update(s.celularMovel)
+          .set({ statusOperacional: "Emprestado" })
+          .where(s.eq(s.celularMovel.id, cel.id));
+      }
+    }
+
+    let chipId: number | null = null;
+    if (data.chipNumero) {
+      const chip = await db.query.chipOperadora.findFirst({
+        where: s.eq(s.chipOperadora.numero, data.chipNumero),
+      });
+      if (chip) {
+        chipId = chip.id;
+        await db
+          .update(s.chipOperadora)
+          .set({ status: "Ativo" })
+          .where(s.eq(s.chipOperadora.id, chip.id));
+      }
+    }
+
+    // Buscando o primeiro usuário disponível para atribuir como responsável pela entrega
+    const adminUser = await db.query.usuario.findFirst();
+    if (!adminUser) throw new Error("Nenhum usuário gestor cadastrado no sistema.");
+
+    const [inserted] = await db
+      .insert(s.emprestimo)
+      .values({
+        funcionarioId: data.funcionarioId,
+        usuarioId: adminUser.id,
+        celularMovelId: celId,
+        chipOperadoraId: chipId,
+        dataEntrega: data.dataEntrega,
+        dataDevolucaoPrevista: data.dataDevolucaoPrevista || null,
+        conservacaoEntrega: data.conservacaoEntrega || "Bom",
+        termoResponsabilidadePdf: `termos/${data.funcionarioId}-${data.dataEntrega}.pdf`,
+        observacoes: data.observacoes || null,
+      })
+      .returning();
+
+    return inserted;
+  });

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getChips } from "@/server/queries";
+import { criarChip } from "@/server/mutations";
 
 export const Route = createFileRoute("/chips")({
   head: () => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/chips")({
 const tone = { Ativo: "success", Disponível: "info", Bloqueado: "danger", Cancelado: "neutral" } as const;
 
 function Chips() {
-  const rows = Route.useLoaderData();
+  const { rows, fornecedores } = Route.useLoaderData();
   return (
     <InventoryPage
       title="Chips"
@@ -38,12 +39,14 @@ function Chips() {
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[
+        { name: "fornecedorNome", label: "Fornecedor / Operadora", required: true, options: fornecedores },
         { name: "numero", label: "Número da Linha", required: true, mono: true, type: "tel", mask: "phone", placeholder: "(00) 90000-0000" },
         { name: "iccid", label: "ICCID", required: true, mono: true, mask: "iccid", placeholder: "19-20 dígitos" },
         { name: "planoDados", label: "Plano de Dados", required: true, placeholder: "Ex: Corporativo 20GB" },
         { name: "status", label: "Status", required: true, options: ["Disponível", "Em Uso", "Bloqueado", "Cancelado"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
+      onSave={(data) => criarChip({ data: data as any })}
     />
   );
 }

@@ -4,8 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader } from "@/components/sistel/ui";
+import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
+import { useSave } from "@/lib/use-save";
 import { cn } from "@/lib/utils";
 import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
+import { criarEmprestimo } from "@/server/mutations";
 
 export const Route = createFileRoute("/emprestimos")({
   head: () => ({
@@ -40,27 +43,106 @@ function Emprestimos() {
   const [buscou, setBuscou] = useState(false);
   const [file, setFile] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  const { saving, run } = useSave();
+
+  const [form, setForm] = useState({
+    celularImei: "",
+    chipNumero: "",
+    dataEntrega: new Date().toISOString().split("T")[0] || "",
+    dataDevolucaoPrevista: "",
+    conservacaoEntrega: "Bom",
+    observacoes: "",
+  });
+
+  const handleBuscar = async () => {
+    if (!q.trim()) return;
+    const res = await buscar({ data: { q } });
+    setServidor(res);
+    setBuscou(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!servidor || servidor.pendencia) return;
+
+    const success = await run(async () => {
+      await criarEmprestimo({
+        data: {
+          funcionarioId: servidor.id,
+          celularImei: form.celularImei || undefined,
+          chipNumero: form.chipNumero || undefined,
+          dataEntrega: form.dataEntrega,
+          dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
+          conservacaoEntrega: form.conservacaoEntrega,
+          observacoes: form.observacoes || undefined,
+        },
+      });
+    }, "Empréstimo registrado com sucesso!");
+
+    if (success) {
+      setServidor(null);
+      setBuscou(false);
+      setQ("");
+      setFile(null);
+      setForm({
+        celularImei: "",
+        chipNumero: "",
+        dataEntrega: new Date().toISOString().split("T")[0] || "",
+        dataDevolucaoPrevista: "",
+        conservacaoEntrega: "Bom",
+        observacoes: "",
+      });
+    }
+  };
+
   return (
     <AppShell>
+      <LoadingOverlay show={saving} label="Registrando empréstimo..." />
       <PageHeader title="Registro de Empréstimo" subtitle="Cessão de celular móvel e/ou chip a servidor municipal" />
-      <div className="grid gap-6">
+      <form onSubmit={handleSubmit} className="grid gap-6">
         <Section n={1} title="Busca de Servidor">
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input className="field pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="CPF ou Matrícula" />
+              <input
+                className="field pl-9"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="CPF ou Matrícula"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleBuscar();
+                  }
+                }}
+              />
             </div>
-            <Btn variant="navy" onClick={async () => { setServidor(await buscar({ data: { q } })); setBuscou(true); }}>Buscar servidor</Btn>
+            <Btn type="button" variant="navy" onClick={handleBuscar}>
+              Buscar servidor
+            </Btn>
           </div>
-          {buscou && !servidor && <p className="mt-4 text-sm text-muted-foreground">Nenhum servidor encontrado para este CPF/matrícula.</p>}
+          {buscou && !servidor && (
+            <p className="mt-4 text-sm text-muted-foreground">Nenhum servidor encontrado para este CPF/matrícula.</p>
+          )}
           {servidor && (
             <>
               <div className="mt-4 flex items-center gap-4 rounded-md border bg-muted/40 p-4">
-                <div className="grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-foreground"><User className="h-6 w-6" /></div>
+                <div className="grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-foreground">
+                  <User className="h-6 w-6" />
+                </div>
                 <div className="grid flex-1 gap-1 text-sm sm:grid-cols-3">
-                  <div><div className="text-xs text-muted-foreground">Nome</div><div className="font-medium">{servidor.nome}</div></div>
-                  <div><div className="text-xs text-muted-foreground">E-mail</div><div className="font-medium">{servidor.email}</div></div>
-                  <div><div className="text-xs text-muted-foreground">Setor</div><div className="font-medium">{servidor.setor}</div></div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Nome</div>
+                    <div className="font-medium">{servidor.nome}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">E-mail</div>
+                    <div className="font-medium">{servidor.email}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Setor</div>
+                    <div className="font-medium">{servidor.setor}</div>
+                  </div>
                 </div>
               </div>
               {servidor.pendencia && (
@@ -69,7 +151,8 @@ function Emprestimos() {
                   <div className="text-sm">
                     <div className="font-semibold text-destructive">Bloqueio Automático</div>
                     <p className="mt-0.5 text-warning-foreground">
-                      <strong>Atenção:</strong> Este servidor possui pendência de devolução ativa ({servidor.pendencia}). Regularize a devolução antes de registrar novo empréstimo.
+                      <strong>Atenção:</strong> Este servidor possui pendência de devolução ativa ({servidor.pendencia}).
+                      Regularize a devolução antes de registrar novo empréstimo.
                     </p>
                   </div>
                 </div>
@@ -84,14 +167,36 @@ function Emprestimos() {
               <Label>Celular Móvel Disponível</Label>
               <div className="relative">
                 <Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select className="field pl-9"><option>Buscar por IMEI ou Modelo...</option>{celulares.map((o) => <option key={o}>{o}</option>)}</select>
+                <select
+                  className="field pl-9"
+                  value={form.celularImei}
+                  onChange={(e) => setForm({ ...form, celularImei: e.target.value })}
+                >
+                  <option value="">Buscar por IMEI ou Modelo...</option>
+                  {celulares.map((o) => (
+                    <option key={typeof o === 'string' ? o : o.value} value={typeof o === 'string' ? o : o.value}>
+                      {typeof o === 'string' ? o : o.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div>
               <Label>Chip de Operadora Disponível</Label>
               <div className="relative">
                 <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select className="field pl-9"><option>Buscar por Número ou ICCID...</option>{chips.map((o) => <option key={o}>{o}</option>)}</select>
+                <select
+                  className="field pl-9"
+                  value={form.chipNumero}
+                  onChange={(e) => setForm({ ...form, chipNumero: e.target.value })}
+                >
+                  <option value="">Buscar por Número ou ICCID...</option>
+                  {chips.map((o) => (
+                    <option key={typeof o === 'string' ? o : o.value} value={typeof o === 'string' ? o : o.value}>
+                      {typeof o === 'string' ? o : o.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
@@ -99,38 +204,104 @@ function Emprestimos() {
 
         <Section n={3} title="Prazos e Conservação">
           <div className="grid gap-4 md:grid-cols-2">
-            <div><Label required>Data de Entrega</Label><input type="date" className="field" /></div>
-            <div><Label required>Devolução Prevista</Label><input type="date" className="field" /></div>
-            <div><Label>Devolução do Celular</Label><input type="date" className="field" /><p className="mt-1 text-xs text-muted-foreground">Preencher no momento da devolução.</p></div>
-            <div><Label>Devolução do Chip</Label><input type="date" className="field" /><p className="mt-1 text-xs text-muted-foreground">Permite devolução parcial.</p></div>
-            <div><Label required>Conservação na Entrega</Label><select className="field"><option>Selecione...</option><option>Novo</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
-            <div><Label>Conservação na Devolução</Label><select className="field"><option>Selecione...</option><option>Novo</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
-            <div className="md:col-span-2"><Label>Observações</Label><textarea className="field min-h-20" rows={3} /></div>
+            <div>
+              <Label required>Data de Entrega</Label>
+              <input
+                required
+                type="date"
+                className="field"
+                value={form.dataEntrega}
+                onChange={(e) => setForm({ ...form, dataEntrega: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Devolução Prevista</Label>
+              <input
+                type="date"
+                className="field"
+                value={form.dataDevolucaoPrevista}
+                onChange={(e) => setForm({ ...form, dataDevolucaoPrevista: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label required>Conservação na Entrega</Label>
+              <select
+                required
+                className="field"
+                value={form.conservacaoEntrega}
+                onChange={(e) => setForm({ ...form, conservacaoEntrega: e.target.value })}
+              >
+                <option value="Novo">Novo</option>
+                <option value="Bom">Bom</option>
+                <option value="Regular">Regular</option>
+                <option value="Ruim">Ruim</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <Label>Observações</Label>
+              <textarea
+                className="field min-h-20"
+                rows={3}
+                value={form.observacoes}
+                onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
+              />
+            </div>
           </div>
         </Section>
 
         <Section n={4} title="Respaldo Jurídico">
           <Label required>Termo de Responsabilidade Assinado (Memorando PDF)</Label>
           <label
-            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
             onDragLeave={() => setDrag(false)}
-            onDrop={(e) => { e.preventDefault(); setDrag(false); setFile(e.dataTransfer.files[0]?.name ?? null); }}
-            className={cn("flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-10 text-center transition-colors", drag ? "border-primary bg-accent" : "border-input bg-muted/30 hover:bg-muted/60")}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              setFile(e.dataTransfer.files[0]?.name ?? null);
+            }}
+            className={cn(
+              "flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-10 text-center transition-colors",
+              drag ? "border-primary bg-accent" : "border-input bg-muted/30 hover:bg-muted/60"
+            )}
           >
-            <input type="file" accept="application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)} />
+            <input
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
+            />
             {file ? (
-              <><FileCheck2 className="h-10 w-10 text-success" /><div className="mt-2 font-medium">{file}</div><div className="text-xs text-muted-foreground">Clique para substituir</div></>
+              <>
+                <FileCheck2 className="h-10 w-10 text-success" />
+                <div className="mt-2 font-medium">{file}</div>
+                <div className="text-xs text-muted-foreground">Clique para substituir</div>
+              </>
             ) : (
-              <><UploadCloud className="h-10 w-10 text-primary" /><div className="mt-2 font-medium">Arraste o PDF aqui ou clique para selecionar</div><div className="text-xs text-muted-foreground">Somente PDF · máx. 10 MB</div></>
+              <>
+                <UploadCloud className="h-10 w-10 text-primary" />
+                <div className="mt-2 font-medium">Arraste o PDF aqui ou clique para selecionar</div>
+                <div className="text-xs text-muted-foreground">Somente PDF · máx. 10 MB</div>
+              </>
             )}
           </label>
         </Section>
 
         <div className="flex justify-end gap-2">
-          <Btn variant="outline">Cancelar</Btn>
-          <Btn disabled={!servidor || !!servidor.pendencia} {...(servidor?.pendencia ? { title: "Bloqueado por pendência de devolução" } : {})}>Registrar Empréstimo</Btn>
+          <Btn type="button" variant="outline" disabled={saving} onClick={() => setServidor(null)}>
+            Limpar
+          </Btn>
+          <Btn
+            type="submit"
+            disabled={saving || !servidor || !!servidor.pendencia}
+            {...(servidor?.pendencia ? { title: "Bloqueado por pendência de devolução" } : {})}
+          >
+            Registrar Empréstimo
+          </Btn>
         </div>
-      </div>
+      </form>
     </AppShell>
   );
 }

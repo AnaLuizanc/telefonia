@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getContratos } from "@/server/queries";
+import { criarContrato } from "@/server/mutations";
 
 export const Route = createFileRoute("/contratos")({
   head: () => ({
@@ -39,7 +40,7 @@ function Contratos() {
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[
-        { name: "fornecedor", label: "Fornecedor", required: true, full: true, options: fornecedores },
+        { name: "fornecedorNome", label: "Fornecedor", required: true, full: true, options: fornecedores },
         { name: "objetoContrato", label: "Objeto do Contrato", required: true, full: true, type: "textarea", placeholder: "Locação de aparelhos fixos / fornecimento de linhas móveis" },
         { name: "valorMensal", label: "Valor Mensal (R$)", required: true, type: "number", mono: true, placeholder: "0,00" },
         { name: "quantidadeAparelhosFixos", label: "Qtd. de Aparelhos Fixos", type: "number", hint: "Deixe em branco para contratos de linhas móveis." },
@@ -49,6 +50,7 @@ function Contratos() {
         { name: "contratoPdf", label: "Contrato (PDF)", full: true, type: "file" },
         { name: "status", label: "Status", required: true, options: ["Vigente", "A vencer", "Encerrado"] },
       ]}
+      onSave={(data) => criarContrato({ data: data as any })}
     />
   );
 }

@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Plus, Pencil, Search, X } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Td, Th } from "@/components/sistel/ui";
+import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
+import { useSave } from "@/lib/use-save";
 import { masks, type MaskName } from "@/lib/masks";
 
 export type Field = {
@@ -19,16 +21,30 @@ export type Field = {
   mask?: MaskName;
 };
 
-function MaskedInput({ f, cls }: { f: Field; cls: string }) {
+function MaskedInput({
+  f,
+  cls,
+  value = "",
+  onChange,
+}: {
+  f: Field;
+  cls: string;
+  value?: string;
+  onChange?: (v: string) => void;
+}) {
   const m = f.mask ? masks[f.mask] : undefined;
-  const [value, setValue] = useState("");
   return (
     <input
+      name={f.name}
+      required={f.required}
       type={f.mask === "email" ? "email" : (f.type ?? "text")}
       className={cls}
       placeholder={f.placeholder}
       value={value}
-      onChange={(e) => setValue(m ? m.format(e.target.value) : e.target.value)}
+      onChange={(e) => {
+        const val = m ? m.format(e.target.value) : e.target.value;
+        onChange?.(val);
+      }}
       {...(m
         ? { maxLength: m.maxLength, inputMode: m.inputMode, title: m.title, ...(m.pattern ? { pattern: m.pattern } : {}) }
         : {})}
@@ -36,44 +52,96 @@ function MaskedInput({ f, cls }: { f: Field; cls: string }) {
   );
 }
 
-function FieldInput({ f }: { f: Field }) {
+function FieldInput({
+  f,
+  value,
+  onChange,
+}: {
+  f: Field;
+  value: any;
+  onChange: (v: any) => void;
+}) {
   const cls = f.mono ? "field font-mono" : "field";
   if (f.options && f.type !== "permissions") {
     return (
-      <select className="field">
-        <option>Selecione...</option>
-        {f.options.map((o) => <option key={o}>{o}</option>)}
+      <select
+        name={f.name}
+        required={f.required}
+        className="field"
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">Selecione...</option>
+        {f.options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
       </select>
     );
   }
   switch (f.type) {
     case "textarea":
-      return <textarea className="field min-h-20" rows={3} placeholder={f.placeholder} />;
+      return (
+        <textarea
+          name={f.name}
+          required={f.required}
+          className="field min-h-20"
+          rows={3}
+          placeholder={f.placeholder}
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
     case "checkbox":
       return (
         <label className="flex items-center gap-2 rounded-md border bg-muted/40 p-3 text-sm">
-          <input type="checkbox" className="h-4 w-4" /> {f.placeholder ?? "Sim"}
+          <input
+            name={f.name}
+            type="checkbox"
+            className="h-4 w-4"
+            checked={!!value}
+            onChange={(e) => onChange(e.target.checked)}
+          />{" "}
+          {f.placeholder ?? "Sim"}
         </label>
       );
     case "file":
-      return <input type="file" accept="application/pdf" className="field file:mr-3 file:rounded file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm" />;
+      return (
+        <input
+          name={f.name}
+          type="file"
+          accept="application/pdf"
+          className="field file:mr-3 file:rounded file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm"
+        />
+      );
     case "permissions":
       return (
         <table className="w-full text-sm">
-          <thead><tr><Th>Módulo</Th><Th className="text-center">Visualizar</Th><Th className="text-center">Gerenciar</Th></tr></thead>
+          <thead>
+            <tr>
+              <Th>Módulo</Th>
+              <Th className="text-center">Visualizar</Th>
+              <Th className="text-center">Gerenciar</Th>
+            </tr>
+          </thead>
           <tbody className="divide-y">
             {(f.options ?? []).map((m) => (
               <tr key={m}>
                 <Td>{m}</Td>
-                <Td className="text-center"><input type="checkbox" aria-label={`Visualizar ${m}`} /></Td>
-                <Td className="text-center"><input type="checkbox" aria-label={`Gerenciar ${m}`} /></Td>
+                <Td className="text-center">
+                  <input type="checkbox" aria-label={`Visualizar ${m}`} />
+                </Td>
+                <Td className="text-center">
+                  <input type="checkbox" aria-label={`Gerenciar ${m}`} />
+                </Td>
               </tr>
             ))}
           </tbody>
         </table>
       );
     default:
-      return <MaskedInput f={f} cls={cls} />;
+      return <MaskedInput f={f} cls={cls} value={value ?? ""} onChange={onChange} />;
   }
 }
 
@@ -91,21 +159,63 @@ type Props<T> = {
   searchText: (row: T) => string;
   columns: Column<T>[];
   fields?: Field[];
+  onSave?: (data: Record<string, any>) => Promise<unknown>;
 };
 
 export function InventoryPage<T>({
-  title, subtitle, newLabel, modalTitle, searchPlaceholder, rows, rowKey, searchText, columns, fields = [],
+  title,
+  subtitle,
+  newLabel,
+  modalTitle,
+  searchPlaceholder,
+  rows,
+  rowKey,
+  searchText,
+  columns,
+  fields = [],
+  onSave,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [formData, setFormData] = useState<Record<string, any>>({});
+  const { saving, run } = useSave();
+
   const filtered = rows.filter((r) => searchText(r).toLowerCase().includes(q.trim().toLowerCase()));
+
+  const handleOpen = () => {
+    const initial: Record<string, any> = {};
+    fields.forEach((f) => {
+      if (f.type === "checkbox") initial[f.name] = false;
+      else initial[f.name] = "";
+    });
+    setFormData(initial);
+    setOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSave) {
+      setOpen(false);
+      return;
+    }
+
+    const success = await run(async () => {
+      await onSave(formData);
+    }, "Registro salvo com sucesso!");
+
+    if (success) {
+      setOpen(false);
+    }
+  };
+
   return (
     <AppShell>
+      <LoadingOverlay show={saving} label="Salvando registro..." />
       <PageHeader
         title={title}
         subtitle={subtitle}
-        actions={editable ? <Btn onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
+        actions={editable ? <Btn onClick={handleOpen}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
       />
       <div className="card-surface overflow-hidden">
         <div className="border-b p-4">
@@ -134,7 +244,7 @@ export function InventoryPage<T>({
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><Td className="py-8 text-center text-muted-foreground" >Nenhum registro encontrado.</Td></tr>
+                <tr><Td className="py-8 text-center text-muted-foreground">Nenhum registro encontrado.</Td></tr>
               )}
             </tbody>
           </table>
@@ -143,26 +253,42 @@ export function InventoryPage<T>({
 
       {editable && open && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <div className="absolute inset-0 bg-navy/50" onClick={() => setOpen(false)} />
-          <div className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
+          <div className="absolute inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
+          <form onSubmit={handleSubmit} className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
             <div className="flex items-center justify-between border-b px-6 py-4">
               <h2 className="text-lg font-semibold text-navy">{modalTitle}</h2>
-              <button onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar"><X className="h-5 w-5" /></button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setOpen(false)}
+                className="rounded p-1 hover:bg-muted disabled:opacity-50"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
               {fields.map((f) => (
                 <div key={f.name} className={f.full ? "col-span-full" : undefined}>
                   <Label required={f.required}>{f.label}</Label>
-                  <FieldInput f={f} />
+                  <FieldInput
+                    f={f}
+                    value={formData[f.name]}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, [f.name]: val }))}
+                  />
                   {f.hint && <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>}
                 </div>
               ))}
             </div>
             <div className="flex justify-end gap-2 border-t px-6 py-4">
-              <Btn variant="outline" onClick={() => setOpen(false)}>Cancelar</Btn>
-              <Btn onClick={() => setOpen(false)}>Salvar</Btn>
+              <Btn type="button" variant="outline" disabled={saving} onClick={() => setOpen(false)}>
+                Cancelar
+              </Btn>
+              <Btn type="submit" disabled={saving}>
+                Salvar
+              </Btn>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </AppShell>
