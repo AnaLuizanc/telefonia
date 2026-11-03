@@ -32,8 +32,9 @@ COPY drizzle ./drizzle
 COPY drizzle.config.ts ./
 COPY docker-entrypoint.sh ./
 
-# Torna o script de inicialização executável
-RUN chmod +x docker-entrypoint.sh
+# Normaliza line endings para que o shebang seja interpretado corretamente no Linux
+RUN sed -i 's/\r$//' docker-entrypoint.sh \
+    && chmod +x docker-entrypoint.sh
 
 # Reaproveita node_modules do build (drizzle-orm e postgres, usados por migrate/seed, estão em devDependencies)
 COPY --from=builder /app/node_modules ./node_modules
