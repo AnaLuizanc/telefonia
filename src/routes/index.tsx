@@ -48,7 +48,7 @@ function Dashboard() {
   return (
     <AppShell>
       <PageHeader
-        title="Painel de Monitoramento em Tempo Real"
+        title="Dashboard"
         subtitle="Última varredura SIP OPTIONS há 12 segundos · intervalo de 60s"
         actions={<Btn variant="outline"><RefreshCw className="h-4 w-4" /> Atualizar</Btn>}
       />

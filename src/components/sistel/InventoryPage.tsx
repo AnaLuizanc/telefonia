@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Plus, Pencil, Search, X } from "lucide-react";
+import { Plus, Pencil, Search, X, Eye } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
@@ -179,6 +179,8 @@ export function InventoryPage<T>({
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewingRow, setViewingRow] = useState<T | null>(null);
   const [isEdit, setIsEdit] = useState(false);
   const [editingRow, setEditingRow] = useState<T | null>(null);
   const [q, setQ] = useState("");
@@ -186,6 +188,20 @@ export function InventoryPage<T>({
   const { saving, run } = useSave();
 
   const filtered = rows.filter((r) => searchText(r).toLowerCase().includes(q.trim().toLowerCase()));
+
+  const handleView = (row: T) => {
+    setViewingRow(row);
+    if (mapRowToForm) {
+      setFormData(mapRowToForm(row));
+    } else {
+      const initial: Record<string, any> = {};
+      fields.forEach((f) => {
+        initial[f.name] = (row as any)[f.name] ?? "";
+      });
+      setFormData(initial);
+    }
+    setViewOpen(true);
+  };
 
   const handleCreate = () => {
     setIsEdit(false);
@@ -250,24 +266,35 @@ export function InventoryPage<T>({
             <thead className="bg-muted/60">
               <tr>
                 {columns.map((c) => <Th key={c.header} className={c.className ?? ""}>{c.header}</Th>)}
-                {editable && <Th className="text-right">Ações</Th>}
+                <Th className="text-right">Ações</Th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
                 <tr key={rowKey(r)} className="hover:bg-muted/40">
                   {columns.map((c) => <Td key={c.header} className={c.className ?? ""}>{c.render(r)}</Td>)}
-                  {editable && (
-                    <Td className="text-right">
+                  <Td className="text-right">
+                    <div className="flex items-center justify-end gap-1">
                       <button
-                        onClick={() => handleEdit(r)}
-                        className="rounded p-1.5 text-muted-foreground hover:bg-muted"
-                        aria-label="Editar"
+                        onClick={() => handleView(r)}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-label="Visualizar"
+                        title="Visualizar detalhes"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Eye className="h-4 w-4" />
                       </button>
-                    </Td>
-                  )}
+                      {editable && (
+                        <button
+                          onClick={() => handleEdit(r)}
+                          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label="Editar"
+                          title="Editar registro"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </Td>
                 </tr>
               ))}
               {filtered.length === 0 && (
@@ -318,6 +345,93 @@ export function InventoryPage<T>({
               </Btn>
             </div>
           </form>
+        </div>
+      )}
+
+      {viewOpen && viewingRow && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="absolute inset-0 bg-navy/50" onClick={() => setViewOpen(false)} />
+          <div className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <div>
+                <h2 className="text-lg font-semibold text-navy">
+                  Visualizar {modalTitle?.replace(/^Cadastro de\s+/i, "") || "Registro"}
+                </h2>
+                <p className="text-xs text-muted-foreground">Detalhes completos do registro cadastrado.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewOpen(false)}
+                className="rounded p-1 hover:bg-muted"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
+              {fields.length > 0 ? (
+                fields.map((f) => {
+                  const val = formData[f.name];
+                  let displayVal: ReactNode = "—";
+                  if (val !== undefined && val !== null && val !== "") {
+                    if (f.type === "checkbox") {
+                      displayVal = val ? "Sim" : "Não";
+                    } else if (f.type === "permissions") {
+                      displayVal = (
+                        <span className="text-xs text-muted-foreground italic">Permissões padrão configuradas</span>
+                      );
+                    } else {
+                      displayVal = String(val);
+                    }
+                  }
+                  return (
+                    <div
+                      key={f.name}
+                      className={f.full || f.type === "textarea" ? "col-span-full rounded-md border bg-muted/20 p-3" : "rounded-md border bg-muted/20 p-3"}
+                    >
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {f.label}
+                      </span>
+                      <div className={`mt-1 text-sm font-medium text-foreground ${f.mono ? "font-mono" : ""}`}>
+                        {displayVal}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                columns.map((c) => (
+                  <div key={c.header} className="rounded-md border bg-muted/20 p-3">
+                    <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {c.header}
+                    </span>
+                    <div className="mt-1 text-sm font-medium text-foreground">
+                      {c.render(viewingRow)}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex justify-between items-center border-t px-6 py-4">
+              {editable && (
+                <Btn
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const row = viewingRow;
+                    setViewOpen(false);
+                    if (row) handleEdit(row);
+                  }}
+                >
+                  <Pencil className="h-4 w-4" /> Editar Registro
+                </Btn>
+              )}
+              <div className="ml-auto">
+                <Btn type="button" onClick={() => setViewOpen(false)}>
+                  Fechar
+                </Btn>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </AppShell>

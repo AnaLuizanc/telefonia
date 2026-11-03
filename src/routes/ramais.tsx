@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Plus, Pencil, Search, X } from "lucide-react";
+import { Plus, Pencil, Search, X, Eye } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
@@ -25,6 +25,8 @@ export const Route = createFileRoute("/ramais")({
 function Ramais() {
   const { rows: data, setores, dotacoes, aparelhosLivres } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewingRamal, setViewingRamal] = useState<(typeof data)[0] | null>(null);
   const [isEdit, setIsEdit] = useState(false);
   const [editingRamal, setEditingRamal] = useState<string | null>(null);
   const [virtual, setVirtual] = useState(false);
@@ -150,13 +152,27 @@ function Ramais() {
                   <Td className="text-muted-foreground">{r.aparelho}</Td>
                   <Td><Pill tone={r.ok ? "success" : "danger"}>{r.ok ? "Ativo · 200 OK" : "Inativo"}</Pill></Td>
                   <Td className="text-right">
-                    <button
-                      onClick={() => handleEdit(r)}
-                      className="rounded p-1.5 text-muted-foreground hover:bg-muted"
-                      aria-label="Editar"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => {
+                          setViewingRamal(r);
+                          setViewOpen(true);
+                        }}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-label="Visualizar"
+                        title="Visualizar detalhes"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleEdit(r)}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-label="Editar"
+                        title="Editar ramal"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </div>
                   </Td>
                 </tr>
               ))}
@@ -310,6 +326,100 @@ function Ramais() {
               </Btn>
             </div>
           </form>
+        </div>
+      )}
+
+      {viewOpen && viewingRamal && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="absolute inset-0 bg-navy/50" onClick={() => setViewOpen(false)} />
+          <div className="card-surface relative flex max-h-[90vh] w-full max-w-xl flex-col">
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <div>
+                <h2 className="text-lg font-semibold text-navy">
+                  Visualizar Ramal {viewingRamal.n}
+                </h2>
+                <p className="text-xs text-muted-foreground">Detalhes completos do ramal SIP.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewOpen(false)}
+                className="rounded p-1 hover:bg-muted"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Número do Ramal
+                </span>
+                <div className="mt-1 font-mono text-base font-semibold text-navy">
+                  {viewingRamal.n}
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Status
+                </span>
+                <div className="mt-1">
+                  <Pill tone={viewingRamal.ok ? "success" : "danger"}>
+                    {viewingRamal.ok ? "Ativo · 200 OK" : "Inativo"}
+                  </Pill>
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Setor
+                </span>
+                <div className="mt-1 text-sm font-medium text-foreground">
+                  {viewingRamal.setor}
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Dotação Orçamentária
+                </span>
+                <div className="mt-1 font-mono text-xs font-medium text-foreground">
+                  {viewingRamal.dot}
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Tipo de Ramal
+                </span>
+                <div className="mt-1">
+                  <Pill tone={viewingRamal.virtual ? "info" : "neutral"}>
+                    {viewingRamal.virtual ? "Virtual (Softphone)" : "Físico IP"}
+                  </Pill>
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/20 p-3">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Aparelho Fixo Vinculado
+                </span>
+                <div className="mt-1 text-sm font-medium text-foreground">
+                  {viewingRamal.aparelho}
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-between items-center border-t px-6 py-4">
+              <Btn
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const r = viewingRamal;
+                  setViewOpen(false);
+                  if (r) handleEdit(r);
+                }}
+              >
+                <Pencil className="h-4 w-4" /> Editar Ramal
+              </Btn>
+              <Btn type="button" onClick={() => setViewOpen(false)}>
+                Fechar
+              </Btn>
+            </div>
+          </div>
         </div>
       )}
     </AppShell>
