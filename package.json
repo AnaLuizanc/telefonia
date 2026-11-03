@@ -13,8 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:seed": "node --env-file=.env --experimental-strip-types drizzle/seed.ts",
+    "db:migrate": "node --env-file-if-exists=.env --experimental-strip-types drizzle/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env --experimental-strip-types drizzle/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "overrides": {

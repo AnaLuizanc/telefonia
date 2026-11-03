@@ -35,8 +35,8 @@ COPY docker-entrypoint.sh ./
 # Torna o script de inicialização executável
 RUN chmod +x docker-entrypoint.sh
 
-# Instala dependências de runtime
-RUN npm ci --omit=dev
+# Reaproveita node_modules do build (drizzle-orm e postgres, usados por migrate/seed, estão em devDependencies)
+COPY --from=builder /app/node_modules ./node_modules
 
 # Copia artefato compilado pelo Nitro (.output)
 COPY --from=builder /app/.output /app/.output
