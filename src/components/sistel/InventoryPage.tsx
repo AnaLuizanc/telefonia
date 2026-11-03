@@ -159,7 +159,8 @@ type Props<T> = {
   searchText: (row: T) => string;
   columns: Column<T>[];
   fields?: Field[];
-  onSave?: (data: Record<string, any>) => Promise<unknown>;
+  onSave?: (data: Record<string, any>, isEdit?: boolean, originalRow?: T) => Promise<unknown>;
+  mapRowToForm?: (row: T) => Record<string, any>;
 };
 
 export function InventoryPage<T>({
@@ -174,22 +175,42 @@ export function InventoryPage<T>({
   columns,
   fields = [],
   onSave,
+  mapRowToForm,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
+  const [isEdit, setIsEdit] = useState(false);
+  const [editingRow, setEditingRow] = useState<T | null>(null);
   const [q, setQ] = useState("");
   const [formData, setFormData] = useState<Record<string, any>>({});
   const { saving, run } = useSave();
 
   const filtered = rows.filter((r) => searchText(r).toLowerCase().includes(q.trim().toLowerCase()));
 
-  const handleOpen = () => {
+  const handleCreate = () => {
+    setIsEdit(false);
+    setEditingRow(null);
     const initial: Record<string, any> = {};
     fields.forEach((f) => {
       if (f.type === "checkbox") initial[f.name] = false;
       else initial[f.name] = "";
     });
     setFormData(initial);
+    setOpen(true);
+  };
+
+  const handleEdit = (row: T) => {
+    setIsEdit(true);
+    setEditingRow(row);
+    if (mapRowToForm) {
+      setFormData(mapRowToForm(row));
+    } else {
+      const initial: Record<string, any> = {};
+      fields.forEach((f) => {
+        initial[f.name] = (row as any)[f.name] ?? "";
+      });
+      setFormData(initial);
+    }
     setOpen(true);
   };
 
@@ -201,8 +222,8 @@ export function InventoryPage<T>({
     }
 
     const success = await run(async () => {
-      await onSave(formData);
-    }, "Registro salvo com sucesso!");
+      await onSave(formData, isEdit, editingRow ?? undefined);
+    }, isEdit ? "Registro atualizado com sucesso!" : "Registro salvo com sucesso!");
 
     if (success) {
       setOpen(false);
@@ -211,11 +232,11 @@ export function InventoryPage<T>({
 
   return (
     <AppShell>
-      <LoadingOverlay show={saving} label="Salvando registro..." />
+      <LoadingOverlay show={saving} label={isEdit ? "Atualizando registro..." : "Salvando registro..."} />
       <PageHeader
         title={title}
         subtitle={subtitle}
-        actions={editable ? <Btn onClick={handleOpen}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
+        actions={editable ? <Btn onClick={handleCreate}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
       />
       <div className="card-surface overflow-hidden">
         <div className="border-b p-4">
@@ -238,7 +259,13 @@ export function InventoryPage<T>({
                   {columns.map((c) => <Td key={c.header} className={c.className ?? ""}>{c.render(r)}</Td>)}
                   {editable && (
                     <Td className="text-right">
-                      <button className="rounded p-1.5 text-muted-foreground hover:bg-muted" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
+                      <button
+                        onClick={() => handleEdit(r)}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-muted"
+                        aria-label="Editar"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
                     </Td>
                   )}
                 </tr>
@@ -256,7 +283,9 @@ export function InventoryPage<T>({
           <div className="absolute inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
           <form onSubmit={handleSubmit} className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
             <div className="flex items-center justify-between border-b px-6 py-4">
-              <h2 className="text-lg font-semibold text-navy">{modalTitle}</h2>
+              <h2 className="text-lg font-semibold text-navy">
+                {isEdit ? `Editar ${modalTitle?.replace(/^Cadastro de\s+/i, "") || "Registro"}` : modalTitle}
+              </h2>
               <button
                 type="button"
                 disabled={saving}
@@ -285,7 +314,7 @@ export function InventoryPage<T>({
                 Cancelar
               </Btn>
               <Btn type="submit" disabled={saving}>
-                Salvar
+                {isEdit ? "Atualizar" : "Salvar"}
               </Btn>
             </div>
           </form>

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getContratos } from "@/server/queries";
-import { criarContrato } from "@/server/mutations";
+import { criarContrato, editarContrato } from "@/server/mutations";
 
 export const Route = createFileRoute("/contratos")({
   head: () => ({
@@ -50,7 +50,23 @@ function Contratos() {
         { name: "contratoPdf", label: "Contrato (PDF)", full: true, type: "file" },
         { name: "status", label: "Status", required: true, options: ["Vigente", "A vencer", "Encerrado"] },
       ]}
-      onSave={(data) => criarContrato({ data: data as any })}
+      mapRowToForm={(r) => {
+        const dFimParts = r.fim?.split("/");
+        const dFimIso = dFimParts?.length === 3 ? `${dFimParts[2]}-${dFimParts[1]}-${dFimParts[0]}` : "";
+        return {
+          fornecedorNome: r.fornecedor,
+          objetoContrato: r.objeto,
+          valorMensal: r.valor.replace(/[^\d.,]/g, ""),
+          dataFimVigencia: dFimIso,
+          status: r.status,
+        };
+      }}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarContrato({ data: { ...data, id: orig.id } as any });
+        }
+        return criarContrato({ data: data as any });
+      }}
     />
   );
 }

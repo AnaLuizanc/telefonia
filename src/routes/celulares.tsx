@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getCelulares } from "@/server/queries";
-import { criarCelular } from "@/server/mutations";
+import { criarCelular, editarCelular } from "@/server/mutations";
 
 export const Route = createFileRoute("/celulares")({
   head: () => ({
@@ -47,7 +47,22 @@ function Celulares() {
         { name: "statusOperacional", label: "Status Operacional", required: true, options: ["Disponível", "Emprestado", "Em Manutenção"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
-      onSave={(data) => criarCelular({ data: data as any })}
+      mapRowToForm={(r) => {
+        const parts = r.modelo.split(" ");
+        return {
+          marca: parts[0] || "",
+          modelo: parts.slice(1).join(" ") || r.modelo,
+          imei: r.imei,
+          statusOperacional: r.estado,
+          statusConservacao: "Bom",
+        };
+      }}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarCelular({ data: { ...data, imeiOriginal: orig.imei } as any });
+        }
+        return criarCelular({ data: data as any });
+      }}
     />
   );
 }

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getFornecedores } from "@/server/queries";
-import { criarFornecedor } from "@/server/mutations";
+import { criarFornecedor, editarFornecedor } from "@/server/mutations";
 
 export const Route = createFileRoute("/fornecedores")({
   head: () => ({
@@ -48,7 +48,19 @@ function Fornecedores() {
         { name: "urlSiteSuporte", label: "Site de Suporte", type: "url", full: true, placeholder: "https://" },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
-      onSave={(data) => criarFornecedor({ data: data as any })}
+      mapRowToForm={(r) => ({
+        razaoSocial: r.nome,
+        cnpj: r.cnpj,
+        status: r.ativo ? "Ativo" : "Inativo",
+        telefone: r.telefone === "—" ? "" : r.telefone,
+        email: r.email === "—" ? "" : r.email,
+      })}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarFornecedor({ data: { ...data, cnpjOriginal: orig.cnpj } as any });
+        }
+        return criarFornecedor({ data: data as any });
+      }}
     />
   );
 }

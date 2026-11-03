@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getChips } from "@/server/queries";
-import { criarChip } from "@/server/mutations";
+import { criarChip, editarChip } from "@/server/mutations";
 
 export const Route = createFileRoute("/chips")({
   head: () => ({
@@ -46,7 +46,19 @@ function Chips() {
         { name: "status", label: "Status", required: true, options: ["Disponível", "Em Uso", "Bloqueado", "Cancelado"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
-      onSave={(data) => criarChip({ data: data as any })}
+      mapRowToForm={(r) => ({
+        fornecedorNome: r.operadora,
+        numero: r.linha,
+        iccid: r.iccid,
+        planoDados: r.plano === "—" ? "" : r.plano,
+        status: r.status,
+      })}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarChip({ data: { ...data, iccidOriginal: orig.iccid } as any });
+        }
+        return criarChip({ data: data as any });
+      }}
     />
   );
 }

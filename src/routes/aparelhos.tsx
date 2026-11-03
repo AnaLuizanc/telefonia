@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getAparelhos } from "@/server/queries";
-import { criarAparelho } from "@/server/mutations";
+import { criarAparelho, editarAparelho } from "@/server/mutations";
 
 export const Route = createFileRoute("/aparelhos")({
   head: () => ({
@@ -48,7 +48,24 @@ function Aparelhos() {
         { name: "statusOperacional", label: "Status Operacional", required: true, options: ["Disponível", "Em Uso", "Em Manutenção", "Inativo"] },
         { name: "observacoes", label: "Observações", type: "textarea", full: true },
       ]}
-      onSave={(data) => criarAparelho({ data: data as any })}
+      mapRowToForm={(r) => {
+        const parts = r.modelo.split(" ");
+        return {
+          marca: parts[0] || "",
+          modelo: parts.slice(1).join(" ") || r.modelo,
+          enderecoIp: r.ip === "—" ? "" : r.ip,
+          localizacao: r.local === "—" ? "" : r.local,
+          statusOperacional: r.estado,
+          statusConservacao: "Bom",
+          tecnologia: "SIP / VoIP",
+        };
+      }}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarAparelho({ data: { ...data, id: orig.id } as any });
+        }
+        return criarAparelho({ data: data as any });
+      }}
     />
   );
 }

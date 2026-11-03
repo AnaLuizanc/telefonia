@@ -7,7 +7,7 @@ import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
 import { cn } from "@/lib/utils";
 import { getRamais } from "@/server/queries";
-import { criarRamal } from "@/server/mutations";
+import { criarRamal, editarRamal } from "@/server/mutations";
 
 export const Route = createFileRoute("/ramais")({
   head: () => ({
@@ -25,6 +25,8 @@ export const Route = createFileRoute("/ramais")({
 function Ramais() {
   const { rows: data, setores, dotacoes, aparelhosLivres } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
+  const [isEdit, setIsEdit] = useState(false);
+  const [editingRamal, setEditingRamal] = useState<string | null>(null);
   const [virtual, setVirtual] = useState(false);
   const [q, setQ] = useState("");
   const { saving, run } = useSave();
@@ -40,6 +42,8 @@ function Ramais() {
   });
 
   const handleOpen = () => {
+    setIsEdit(false);
+    setEditingRamal(null);
     setForm({
       numero: "",
       senhaSip: "",
@@ -53,16 +57,43 @@ function Ramais() {
     setOpen(true);
   };
 
+  const handleEdit = (r: (typeof data)[0]) => {
+    setIsEdit(true);
+    setEditingRamal(r.n);
+    const ip = r.aparelho !== "—" ? r.aparelho.split("·")[1]?.trim() || "" : "";
+    setForm({
+      numero: r.n,
+      senhaSip: "",
+      setorNome: r.setor,
+      dotacaoNome: r.dot,
+      status: r.ok ? "Ativo" : "Inativo",
+      aparelhoIp: ip,
+      observacoes: "",
+    });
+    setVirtual(r.virtual);
+    setOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const success = await run(async () => {
-      await criarRamal({
-        data: {
-          ...form,
-          ehVirtual: virtual,
-        },
-      });
-    }, "Ramal cadastrado com sucesso!");
+      if (isEdit && editingRamal) {
+        await editarRamal({
+          data: {
+            ...form,
+            numeroOriginal: editingRamal,
+            ehVirtual: virtual,
+          },
+        });
+      } else {
+        await criarRamal({
+          data: {
+            ...form,
+            ehVirtual: virtual,
+          },
+        });
+      }
+    }, isEdit ? "Ramal atualizado com sucesso!" : "Ramal cadastrado com sucesso!");
 
     if (success) {
       setOpen(false);
@@ -119,7 +150,11 @@ function Ramais() {
                   <Td className="text-muted-foreground">{r.aparelho}</Td>
                   <Td><Pill tone={r.ok ? "success" : "danger"}>{r.ok ? "Ativo · 200 OK" : "Inativo"}</Pill></Td>
                   <Td className="text-right">
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-muted" aria-label="Editar">
+                    <button
+                      onClick={() => handleEdit(r)}
+                      className="rounded p-1.5 text-muted-foreground hover:bg-muted"
+                      aria-label="Editar"
+                    >
                       <Pencil className="h-4 w-4" />
                     </button>
                   </Td>
@@ -140,7 +175,9 @@ function Ramais() {
           <div className="absolute inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
           <form onSubmit={handleSubmit} className="card-surface relative w-full max-w-lg">
             <div className="flex items-center justify-between border-b px-6 py-4">
-              <h2 className="text-lg font-semibold text-navy">Cadastro de Ramal</h2>
+              <h2 className="text-lg font-semibold text-navy">
+                {isEdit ? "Editar Ramal" : "Cadastro de Ramal"}
+              </h2>
               <button
                 type="button"
                 disabled={saving}
@@ -269,7 +306,7 @@ function Ramais() {
                 Cancelar
               </Btn>
               <Btn type="submit" disabled={saving}>
-                Salvar
+                {isEdit ? "Atualizar" : "Salvar"}
               </Btn>
             </div>
           </form>

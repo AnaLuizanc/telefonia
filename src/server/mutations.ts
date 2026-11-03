@@ -43,6 +43,43 @@ export const criarFornecedor = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarFornecedor = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      cnpjOriginal: z.string(),
+      razaoSocial: z.string().min(1, "Razão Social é obrigatória"),
+      cnpj: z.string().min(1, "CNPJ é obrigatório"),
+      status: z.string().default("Ativo"),
+      email: z.string().optional(),
+      telefone: z.string().optional(),
+      urlSite: z.string().optional(),
+      emailSuporte: z.string().optional(),
+      telefoneSuporte: z.string().optional(),
+      urlSiteSuporte: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const [updated] = await db
+      .update(s.fornecedor)
+      .set({
+        razaoSocial: data.razaoSocial,
+        cnpj: data.cnpj,
+        status: data.status,
+        email: data.email || null,
+        telefone: data.telefone || null,
+        urlSite: data.urlSite || null,
+        emailSuporte: data.emailSuporte || null,
+        telefoneSuporte: data.telefoneSuporte || null,
+        urlSiteSuporte: data.urlSiteSuporte || null,
+        observacoes: data.observacoes || null,
+      })
+      .where(s.eq(s.fornecedor.cnpj, data.cnpjOriginal))
+      .returning();
+    return updated;
+  });
+
 export const criarContrato = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -80,6 +117,48 @@ export const criarContrato = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarContrato = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number(),
+      fornecedorNome: z.string().min(1, "Selecione o Fornecedor"),
+      objetoContrato: z.string().min(1, "Objeto do Contrato é obrigatório"),
+      valorMensal: z.string().min(1, "Valor mensal é obrigatório"),
+      quantidadeAparelhosFixos: z.string().optional(),
+      dataInicioVigencia: z.string().optional(),
+      dataFimVigencia: z.string().min(1, "Data de Fim é obrigatória"),
+      metricasSla: z.string().optional(),
+      status: z.string().default("Vigente"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const forn = await db.query.fornecedor.findFirst({
+      where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+    });
+    if (!forn) throw new Error("Fornecedor não encontrado");
+
+    const updateFields: any = {
+      fornecedorId: forn.id,
+      objetoContrato: data.objetoContrato,
+      valorMensal: data.valorMensal.replace(/[^\d.,]/g, "").replace(",", "."),
+      quantidadeAparelhosFixos: data.quantidadeAparelhosFixos ? Number(data.quantidadeAparelhosFixos) : null,
+      dataFimVigencia: data.dataFimVigencia,
+      metricasSla: data.metricasSla || null,
+      status: data.status,
+    };
+    if (data.dataInicioVigencia) {
+      updateFields.dataInicioVigencia = data.dataInicioVigencia;
+    }
+
+    const [updated] = await db
+      .update(s.contratoTelefonia)
+      .set(updateFields)
+      .where(s.eq(s.contratoTelefonia.id, data.id))
+      .returning();
+    return updated;
+  });
+
 export const criarFuncionario = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -112,6 +191,42 @@ export const criarFuncionario = createServerFn({ method: "POST" })
       })
       .returning();
     return inserted;
+  });
+
+export const editarFuncionario = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      matriculaOriginal: z.string(),
+      nomeCompleto: z.string().min(1, "Nome completo é obrigatório"),
+      matricula: z.string().min(1, "Matrícula é obrigatória"),
+      cpf: z.string().min(1, "CPF é obrigatório"),
+      email: z.string().min(1, "E-mail é obrigatório"),
+      ramalContato: z.string().optional(),
+      setorNome: z.string().min(1, "Setor é obrigatório"),
+      status: z.string().default("Ativo"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const st = await db.query.setor.findFirst({
+      where: s.eq(s.setor.nome, data.setorNome),
+    });
+    if (!st) throw new Error("Setor não encontrado");
+
+    const [updated] = await db
+      .update(s.funcionario)
+      .set({
+        setorId: st.id,
+        nomeCompleto: data.nomeCompleto,
+        matricula: data.matricula,
+        cpf: data.cpf,
+        email: data.email,
+        ramalContato: data.ramalContato || null,
+        status: data.status,
+      })
+      .where(s.eq(s.funcionario.matricula, data.matriculaOriginal))
+      .returning();
+    return updated;
   });
 
 export const criarAparelho = createServerFn({ method: "POST" })
@@ -152,6 +267,49 @@ export const criarAparelho = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarAparelho = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number(),
+      fornecedorNome: z.string().optional(),
+      marca: z.string().optional(),
+      modelo: z.string().min(1, "Modelo é obrigatório"),
+      tecnologia: z.string().optional(),
+      enderecoIp: z.string().optional(),
+      localizacao: z.string().optional(),
+      statusConservacao: z.string().optional(),
+      statusOperacional: z.string().min(1, "Status Operacional é obrigatório"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const updateFields: any = {
+      modelo: data.modelo,
+      statusOperacional: data.statusOperacional,
+    };
+    if (data.enderecoIp !== undefined) updateFields.enderecoIp = data.enderecoIp || null;
+    if (data.localizacao !== undefined) updateFields.localizacao = data.localizacao || null;
+    if (data.marca) updateFields.marca = data.marca;
+    if (data.tecnologia) updateFields.tecnologia = data.tecnologia;
+    if (data.statusConservacao) updateFields.statusConservacao = data.statusConservacao;
+    if (data.observacoes !== undefined) updateFields.observacoes = data.observacoes || null;
+
+    if (data.fornecedorNome) {
+      const forn = await db.query.fornecedor.findFirst({
+        where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+      });
+      if (forn) updateFields.fornecedorId = forn.id;
+    }
+
+    const [updated] = await db
+      .update(s.aparelhoFixo)
+      .set(updateFields)
+      .where(s.eq(s.aparelhoFixo.id, data.id))
+      .returning();
+    return updated;
+  });
+
 export const criarCelular = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -179,6 +337,39 @@ export const criarCelular = createServerFn({ method: "POST" })
       })
       .returning();
     return inserted;
+  });
+
+export const editarCelular = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      imeiOriginal: z.string(),
+      imei: z.string().min(1, "IMEI é obrigatório"),
+      marca: z.string().optional(),
+      modelo: z.string().min(1, "Modelo é obrigatório"),
+      dataAquisicao: z.string().optional(),
+      statusConservacao: z.string().optional(),
+      statusOperacional: z.string().min(1, "Status operacional é obrigatório"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const updateFields: any = {
+      imei: data.imei,
+      modelo: data.modelo,
+      statusOperacional: data.statusOperacional,
+    };
+    if (data.marca) updateFields.marca = data.marca;
+    if (data.dataAquisicao) updateFields.dataAquisicao = data.dataAquisicao;
+    if (data.statusConservacao) updateFields.statusConservacao = data.statusConservacao;
+    if (data.observacoes !== undefined) updateFields.observacoes = data.observacoes || null;
+
+    const [updated] = await db
+      .update(s.celularMovel)
+      .set(updateFields)
+      .where(s.eq(s.celularMovel.imei, data.imeiOriginal))
+      .returning();
+    return updated;
   });
 
 export const criarChip = createServerFn({ method: "POST" })
@@ -213,6 +404,43 @@ export const criarChip = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarChip = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      iccidOriginal: z.string(),
+      fornecedorNome: z.string().optional(),
+      numero: z.string().min(1, "Número é obrigatório"),
+      iccid: z.string().min(1, "ICCID é obrigatório"),
+      planoDados: z.string().optional(),
+      status: z.string().default("Ativo"),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const updateFields: any = {
+      numero: data.numero,
+      iccid: data.iccid,
+      status: data.status,
+      planoDados: data.planoDados || null,
+    };
+    if (data.observacoes !== undefined) updateFields.observacoes = data.observacoes || null;
+
+    if (data.fornecedorNome) {
+      const forn = await db.query.fornecedor.findFirst({
+        where: s.eq(s.fornecedor.razaoSocial, data.fornecedorNome),
+      });
+      if (forn) updateFields.fornecedorId = forn.id;
+    }
+
+    const [updated] = await db
+      .update(s.chipOperadora)
+      .set(updateFields)
+      .where(s.eq(s.chipOperadora.iccid, data.iccidOriginal))
+      .returning();
+    return updated;
+  });
+
 export const criarUsuario = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -239,6 +467,41 @@ export const criarUsuario = createServerFn({ method: "POST" })
       })
       .returning();
     return inserted;
+  });
+
+export const editarUsuario = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number(),
+      funcionarioNome: z.string().optional(),
+      senha: z.string().optional(),
+      perfilAcesso: z.string().min(1, "Perfil de acesso é obrigatório"),
+      status: z.string().default("Ativo"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const updateFields: any = {
+      perfilAcesso: data.perfilAcesso,
+      status: data.status,
+    };
+    if (data.senha && data.senha.trim().length >= 6) {
+      updateFields.senhaHash = hashPassword(data.senha);
+    }
+
+    if (data.funcionarioNome) {
+      const f = await db.query.funcionario.findFirst({
+        where: s.eq(s.funcionario.nomeCompleto, data.funcionarioNome),
+      });
+      if (f) updateFields.funcionarioId = f.id;
+    }
+
+    const [updated] = await db
+      .update(s.usuario)
+      .set(updateFields)
+      .where(s.eq(s.usuario.id, data.id))
+      .returning();
+    return updated;
   });
 
 export const criarRamal = createServerFn({ method: "POST" })
@@ -292,6 +555,63 @@ export const criarRamal = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarRamal = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      numeroOriginal: z.string(),
+      numero: z.string().min(1, "Número do ramal é obrigatório"),
+      senhaSip: z.string().optional(),
+      setorNome: z.string().min(1, "Setor é obrigatório"),
+      dotacaoNome: z.string().min(1, "Dotação é obrigatória"),
+      status: z.string().default("Ativo"),
+      ehVirtual: z.boolean().default(false),
+      aparelhoIp: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const st = await db.query.setor.findFirst({
+      where: s.eq(s.setor.nome, data.setorNome),
+    });
+    if (!st) throw new Error("Setor não encontrado");
+
+    const dotNomeLimpo = data.dotacaoNome.split("·")[0]?.trim() || data.dotacaoNome;
+    const dot = await db.query.dotacao.findFirst({
+      where: s.eq(s.dotacao.nome, dotNomeLimpo),
+    });
+    if (!dot) throw new Error("Dotação não encontrada");
+
+    let apId: number | null = null;
+    if (!data.ehVirtual && data.aparelhoIp) {
+      const ip = data.aparelhoIp.split("·")[0]?.trim() || data.aparelhoIp;
+      const ap = await db.query.aparelhoFixo.findFirst({
+        where: s.eq(s.aparelhoFixo.enderecoIp, ip),
+      });
+      if (ap) apId = ap.id;
+    }
+
+    const updateFields: any = {
+      numero: data.numero,
+      setorId: st.id,
+      dotacaoId: dot.id,
+      status: data.status,
+      ehVirtual: data.ehVirtual,
+      aparelhoFixoId: data.ehVirtual ? null : apId,
+      observacoes: data.observacoes || null,
+    };
+    if (data.senhaSip && data.senhaSip.trim()) {
+      updateFields.senhaSip = hashPassword(data.senhaSip);
+    }
+
+    const [updated] = await db
+      .update(s.ramal)
+      .set(updateFields)
+      .where(s.eq(s.ramal.numero, data.numeroOriginal))
+      .returning();
+    return updated;
+  });
+
 export const criarEmprestimo = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -335,7 +655,6 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
       }
     }
 
-    // Buscando o primeiro usuário disponível para atribuir como responsável pela entrega
     const adminUser = await db.query.usuario.findFirst();
     if (!adminUser) throw new Error("Nenhum usuário gestor cadastrado no sistema.");
 

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getFuncionarios } from "@/server/queries";
-import { criarFuncionario } from "@/server/mutations";
+import { criarFuncionario, editarFuncionario } from "@/server/mutations";
 
 export const Route = createFileRoute("/funcionarios")({
   head: () => ({
@@ -45,7 +45,25 @@ function Funcionarios() {
         { name: "setorNome", label: "Setor", required: true, options: setores },
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
       ]}
-      onSave={(data) => criarFuncionario({ data: data as any })}
+      mapRowToForm={(r) => ({
+        nomeCompleto: r.nome,
+        matricula: r.matricula,
+        setorNome: r.setor,
+        email: r.email === "—" ? "" : r.email,
+        status: r.ativo ? "Ativo" : "Inativo",
+      })}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarFuncionario({
+            data: {
+              ...data,
+              matriculaOriginal: orig.matricula,
+              cpf: data.cpf || "000.000.000-00",
+            } as any,
+          });
+        }
+        return criarFuncionario({ data: data as any });
+      }}
     />
   );
 }

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getEquipe } from "@/server/queries";
-import { criarUsuario } from "@/server/mutations";
+import { criarUsuario, editarUsuario } from "@/server/mutations";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -49,7 +49,18 @@ function Equipe() {
           hint: "Aplicável apenas ao perfil Operador, definido pelo Gestor.",
         },
       ]}
-      onSave={(data) => criarUsuario({ data: data as any })}
+      mapRowToForm={(r) => ({
+        funcionarioNome: r.nome,
+        perfilAcesso: r.perfil,
+        status: r.ativo ? "Ativo" : "Inativo",
+        senha: "",
+      })}
+      onSave={(data, isEdit, orig) => {
+        if (isEdit && orig) {
+          return editarUsuario({ data: { ...data, id: orig.id } as any });
+        }
+        return criarUsuario({ data: data as any });
+      }}
     />
   );
 }
