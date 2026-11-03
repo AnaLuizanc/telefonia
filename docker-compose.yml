@@ -1,15 +1,41 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
+    container_name: telefonia_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: telefonia
       POSTGRES_PASSWORD: telefonia
       POSTGRES_DB: telefonia
     ports:
+      # Expõe a porta 5433 na máquina host para caso queira inspecionar com DBeaver/PgAdmin ou rodar local
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telefonia -d telefonia"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telefonia_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://telefonia:telefonia@db:5432/telefonia
+      PORT: 8080
+      HOST: 0.0.0.0
+    ports:
+      - "8080:8080"
+    volumes:
+      # Opcional: monta pasta de uploads se houver no futuro
+      - ./public:/app/public:ro
 
 volumes:
   pgdata:

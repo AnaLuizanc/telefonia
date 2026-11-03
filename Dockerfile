@@ -1,0 +1,46 @@
+# Stage 1: Build
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+# Copia arquivos de definição de pacotes
+COPY package.json package-lock.json* ./
+
+# Instala todas as dependências necessárias para a compilação
+RUN npm ci
+
+# Copia o código-fonte da aplicação
+COPY . .
+
+# Compila o projeto com TanStack Start / Vite / Nitro
+RUN npm run build
+
+# Stage 2: Runtime
+FROM node:22-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=8080
+
+RUN apk add --no-cache curl
+
+# Copia arquivos para permitir instalação enxuta de produção e scripts de banco
+COPY package.json package-lock.json* ./
+COPY drizzle ./drizzle
+COPY drizzle.config.ts ./
+COPY docker-entrypoint.sh ./
+
+# Torna o script de inicialização executável
+RUN chmod +x docker-entrypoint.sh
+
+# Instala dependências de runtime
+RUN npm ci --omit=dev
+
+# Copia artefato compilado pelo Nitro (.output)
+COPY --from=builder /app/.output /app/.output
+
+EXPOSE 8080
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

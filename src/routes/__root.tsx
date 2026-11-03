@@ -75,9 +75,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SISTEL — Prefeitura Municipal" },
+      { title: "Prefeitura Municipal" },
       { name: "description", content: "Sistema Integrado de Monitoramento de Rede Telefônica e Gestão de Ativos." },
-      { property: "og:title", content: "SISTEL — Prefeitura Municipal" },
+      { property: "og:title", content: "Prefeitura Municipal" },
       { property: "og:description", content: "Sistema Integrado de Monitoramento de Rede Telefônica e Gestão de Ativos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
