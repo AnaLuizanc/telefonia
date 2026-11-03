@@ -84,7 +84,7 @@ function Dashboard() {
             <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Setor / Secretaria</Th><Th>Tipo</Th><Th>IP / URI SIP</Th><Th>Falhas</Th><Th>Início da Queda</Th><Th>Inatividade</Th></tr></thead>
             <tbody className="divide-y">
               {rows.map((r) => (
-                <tr key={r.ramal} className="hover:bg-muted/40">
+                <tr key={r.ramal} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                   <Td className="font-mono font-semibold text-navy">{r.ramal}</Td>
                   <Td>{r.setor}</Td>
                   <Td><Pill tone={r.tipo === "Virtual" ? "info" : "neutral"}>{r.tipo}</Pill></Td>

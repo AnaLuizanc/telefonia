@@ -5,8 +5,9 @@ import { Btn, Label, PageHeader, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
 import { masks, type MaskName } from "@/lib/masks";
+import { cn } from "@/lib/utils";
 
-export type Field = {
+const centered = (h: string) => /^(estado|status|perfil)$/i.test(h);
   name: string;
   label: string;
   required?: boolean;
@@ -265,19 +266,19 @@ export function InventoryPage<T>({
           <table className="w-full">
             <thead className="bg-muted/60">
               <tr>
-                {columns.map((c) => <Th key={c.header} className={c.className ?? ""}>{c.header}</Th>)}
-                <Th className="text-right">Ações</Th>
+                {columns.map((c) => <Th key={c.header} className={cn(c.className ?? "", centered(c.header) && "text-center")}>{c.header}</Th>)}
+                <Th className="text-center">Ações</Th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
-                <tr key={rowKey(r)} className="hover:bg-muted/40">
-                  {columns.map((c) => <Td key={c.header} className={c.className ?? ""}>{c.render(r)}</Td>)}
-                  <Td className="text-right">
-                    <div className="flex items-center justify-end gap-1">
+                <tr key={rowKey(r)} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
+                  {columns.map((c) => <Td key={c.header} className={cn(c.className ?? "", centered(c.header) && "text-center")}>{c.render(r)}</Td>)}
+                  <Td className="text-center">
+                    <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => handleView(r)}
-                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                         aria-label="Visualizar"
                         title="Visualizar detalhes"
                       >
@@ -286,7 +287,7 @@ export function InventoryPage<T>({
                       {editable && (
                         <button
                           onClick={() => handleEdit(r)}
-                          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                           aria-label="Editar"
                           title="Editar registro"
                         >

@@ -46,7 +46,7 @@ function Relatorio() {
             <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Aparelho / Fornecedor</Th><Th>Setor</Th><Th>Queda</Th><Th>Retorno</Th><Th className="text-right">Tempo Acumulado</Th></tr></thead>
             <tbody className="divide-y">
               {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-muted/40">
+                <tr key={r.id} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                   <Td className="font-mono font-semibold text-navy">{r.r}</Td>
                   <Td>{r.ap}</Td>
                   <Td>{r.setor}</Td>

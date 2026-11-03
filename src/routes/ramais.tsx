@@ -138,27 +138,27 @@ function Ramais() {
                 <Th>Dotação</Th>
                 <Th>Tipo</Th>
                 <Th>Aparelho Vinculado</Th>
-                <Th>Status</Th>
-                <Th className="text-right">Ações</Th>
+                <Th className="text-center">Status</Th>
+                <Th className="text-center">Ações</Th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
-                <tr key={r.n} className="hover:bg-muted/40">
+                <tr key={r.n} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                   <Td className="font-mono font-semibold text-navy">{r.n}</Td>
                   <Td>{r.setor}</Td>
                   <Td className="font-mono text-xs">{r.dot}</Td>
                   <Td><Pill tone={r.virtual ? "info" : "neutral"}>{r.virtual ? "Virtual" : "Físico IP"}</Pill></Td>
                   <Td className="text-muted-foreground">{r.aparelho}</Td>
-                  <Td><Pill tone={r.ok ? "success" : "danger"}>{r.ok ? "Ativo · 200 OK" : "Inativo"}</Pill></Td>
-                  <Td className="text-right">
-                    <div className="flex items-center justify-end gap-1">
+                  <Td className="text-center"><Pill tone={r.ok ? "success" : "danger"}>{r.ok ? "Ativo · 200 OK" : "Inativo"}</Pill></Td>
+                  <Td className="text-center">
+                    <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => {
                           setViewingRamal(r);
                           setViewOpen(true);
                         }}
-                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                         aria-label="Visualizar"
                         title="Visualizar detalhes"
                       >
@@ -166,7 +166,7 @@ function Ramais() {
                       </button>
                       <button
                         onClick={() => handleEdit(r)}
-                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                         aria-label="Editar"
                         title="Editar ramal"
                       >
