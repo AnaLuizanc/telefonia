@@ -675,3 +675,47 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
 
     return inserted;
   });
+
+export const devolverEmprestimo = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number({ required_error: "Empréstimo é obrigatório" }),
+      dataDevolucao: z.string().min(1, "Data de devolução é obrigatória"),
+      conservacaoDevolucao: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+
+    const emp = await db.query.emprestimo.findFirst({ where: s.eq(s.emprestimo.id, data.id) });
+    if (!emp) throw new Error("Empréstimo não encontrado.");
+
+    const devolverCelular = emp.celularMovelId !== null && emp.dataDevolucaoCelular === null;
+    const devolverChip = emp.chipOperadoraId !== null && emp.dataDevolucaoChip === null;
+    if (!devolverCelular && !devolverChip) throw new Error("Este empréstimo já foi devolvido.");
+
+    const [updated] = await db
+      .update(s.emprestimo)
+      .set({
+        ...(devolverCelular ? { dataDevolucaoCelular: data.dataDevolucao } : {}),
+        ...(devolverChip ? { dataDevolucaoChip: data.dataDevolucao } : {}),
+        conservacaoDevolucao: data.conservacaoDevolucao || "Bom",
+      })
+      .where(s.eq(s.emprestimo.id, data.id))
+      .returning();
+
+    if (devolverCelular && emp.celularMovelId !== null) {
+      await db
+        .update(s.celularMovel)
+        .set({ statusOperacional: "Disponível" })
+        .where(s.eq(s.celularMovel.id, emp.celularMovelId));
+    }
+    if (devolverChip && emp.chipOperadoraId !== null) {
+      await db
+        .update(s.chipOperadora)
+        .set({ status: "Disponível" })
+        .where(s.eq(s.chipOperadora.id, emp.chipOperadoraId));
+    }
+
+    return updated;
+  });

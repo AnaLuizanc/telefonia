@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User, Plus, X } from "lucide-react";
+import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User, Plus, X, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
 import { cn } from "@/lib/utils";
 import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
-import { criarEmprestimo } from "@/server/mutations";
+import { criarEmprestimo, devolverEmprestimo } from "@/server/mutations";
 
 export const Route = createFileRoute("/emprestimos")({
   head: () => ({
@@ -38,6 +38,9 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 function Emprestimos() {
   const { celulares, chips, emprestimos } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
+  const [devolvendo, setDevolvendo] = useState<(typeof emprestimos)[number] | null>(null);
+  const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom" });
+  const hoje = () => new Date().toISOString().split("T")[0] || "";
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
   const [servidor, setServidor] = useState<Awaited<ReturnType<typeof buscarServidor>>>(null);
@@ -97,9 +100,24 @@ function Emprestimos() {
     }
   };
 
+  const handleDevolver = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!devolvendo) return;
+    const success = await run(async () => {
+      await devolverEmprestimo({
+        data: {
+          id: devolvendo.id,
+          dataDevolucao: devForm.dataDevolucao,
+          conservacaoDevolucao: devForm.conservacaoDevolucao,
+        },
+      });
+    }, "Devolução registrada com sucesso!");
+    if (success) setDevolvendo(null);
+  };
+
   return (
     <AppShell>
-      <LoadingOverlay show={saving} label="Registrando empréstimo..." />
+      <LoadingOverlay show={saving} label={devolvendo ? "Registrando devolução..." : "Registrando empréstimo..."} />
       <PageHeader
         title="Empréstimos e Devoluções"
         subtitle="Cessão de celular móvel e/ou chip a servidor municipal"
@@ -123,17 +141,35 @@ function Emprestimos() {
                   <Th>Entrega</Th>
                   <Th>Devolução prevista</Th>
                   <Th className="text-center">Status</Th>
+                  <Th className="text-center">Ações</Th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {emprestimos.map((e) => (
-                  <tr key={e.id} className="hover:bg-muted/40">
+                  <tr key={e.id} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                     <Td className="font-medium">{e.servidor}</Td>
                     <Td className="font-mono text-xs">{e.matricula}</Td>
                     <Td>{e.itens}</Td>
                     <Td>{e.entrega}</Td>
                     <Td>{e.previsto}</Td>
                     <Td className="text-center"><Pill tone={e.status === "Em uso" ? "warning" : "success"}>{e.status}</Pill></Td>
+                    <Td className="text-center">
+                      {e.status === "Em uso" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDevolvendo(e);
+                            setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom" });
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
+                          title="Registrar devolução"
+                        >
+                          <Undo2 className="h-4 w-4" /> Devolver
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </Td>
                   </tr>
                 ))}
               </tbody>
@@ -141,6 +177,54 @@ function Emprestimos() {
           </div>
         )}
       </div>
+
+      {devolvendo && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="absolute inset-0 bg-navy/50" onClick={() => !saving && setDevolvendo(null)} />
+          <form onSubmit={handleDevolver} className="card-surface relative w-full max-w-md">
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-navy">Registrar Devolução</h2>
+              <button type="button" disabled={saving} onClick={() => setDevolvendo(null)} className="rounded p-1 hover:bg-muted" aria-label="Fechar">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid gap-4 p-6">
+              <div className="rounded-md border bg-muted/20 p-3 text-sm">
+                <div className="font-medium">{devolvendo.servidor}</div>
+                <div className="text-muted-foreground">{devolvendo.itens}</div>
+              </div>
+              <div>
+                <Label required>Data de Devolução</Label>
+                <input
+                  required
+                  type="date"
+                  className="field"
+                  value={devForm.dataDevolucao}
+                  onChange={(ev) => setDevForm({ ...devForm, dataDevolucao: ev.target.value })}
+                />
+              </div>
+              <div>
+                <Label required>Conservação na Devolução</Label>
+                <select
+                  required
+                  className="field"
+                  value={devForm.conservacaoDevolucao}
+                  onChange={(ev) => setDevForm({ ...devForm, conservacaoDevolucao: ev.target.value })}
+                >
+                  <option value="Novo">Novo</option>
+                  <option value="Bom">Bom</option>
+                  <option value="Regular">Regular</option>
+                  <option value="Ruim">Ruim</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t px-6 py-4">
+              <Btn type="button" variant="outline" disabled={saving} onClick={() => setDevolvendo(null)}>Cancelar</Btn>
+              <Btn type="submit" disabled={saving}>Confirmar Devolução</Btn>
+            </div>
+          </form>
+        </div>
+      )}
 
       {open && (
       <div className="fixed inset-0 z-50 overflow-y-auto p-4">
