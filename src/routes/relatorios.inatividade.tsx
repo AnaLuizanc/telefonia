@@ -43,7 +43,7 @@ function Relatorio() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Aparelho / Fornecedor</Th><Th>Setor</Th><Th>Queda</Th><Th>Retorno</Th><Th className="text-right">Tempo Acumulado</Th></tr></thead>
+            <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Aparelho / Fornecedor</Th><Th>Setor</Th><Th>Queda</Th><Th className="text-center">Retorno</Th><Th className="text-right">Tempo Acumulado</Th></tr></thead>
             <tbody className="divide-y">
               {rows.map((r) => (
                 <tr key={r.id} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
@@ -51,7 +51,7 @@ function Relatorio() {
                   <Td>{r.ap}</Td>
                   <Td>{r.setor}</Td>
                   <Td className="whitespace-nowrap">{r.queda}</Td>
-                  <Td>{r.ret ? <span className="whitespace-nowrap">{r.ret}</span> : <Pill tone="warning">Em aberto</Pill>}</Td>
+                  <Td className="text-center">{r.ret ? <span className="whitespace-nowrap">{r.ret}</span> : <Pill tone="warning">Em aberto</Pill>}</Td>
                   <Td className="whitespace-nowrap text-right font-semibold text-destructive">{r.total}</Td>
                 </tr>
               ))}

@@ -7,7 +7,7 @@ import { useSave } from "@/lib/use-save";
 import { masks, type MaskName } from "@/lib/masks";
 import { cn } from "@/lib/utils";
 
-const centered = (h: string) => /^(estado|status|perfil)$/i.test(h);
+const centered = (h: string) => /^(estado|status|perfil|ação|exportar|total de ativos)$/i.test(h);
 
 export type Field = {
   name: string;

@@ -319,7 +319,36 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
   const { db, s } = await ctx();
   const celulares = await db.select().from(s.celularMovel).where(s.eq(s.celularMovel.statusOperacional, "Disponível"));
   const chips = await db.select().from(s.chipOperadora).where(s.eq(s.chipOperadora.status, "Disponível"));
+  const lista = await db
+    .select({
+      id: s.emprestimo.id,
+      servidor: s.funcionario.nomeCompleto,
+      matricula: s.funcionario.matricula,
+      imei: s.celularMovel.imei,
+      chip: s.chipOperadora.numero,
+      dataEntrega: s.emprestimo.dataEntrega,
+      devolucaoPrevista: s.emprestimo.dataDevolucaoPrevista,
+      devCelular: s.emprestimo.dataDevolucaoCelular,
+      devChip: s.emprestimo.dataDevolucaoChip,
+    })
+    .from(s.emprestimo)
+    .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.emprestimo.funcionarioId))
+    .leftJoin(s.celularMovel, s.eq(s.celularMovel.id, s.emprestimo.celularMovelId))
+    .leftJoin(s.chipOperadora, s.eq(s.chipOperadora.id, s.emprestimo.chipOperadoraId))
+    .orderBy(s.emprestimo.id);
   return {
+    emprestimos: lista.map((e) => {
+      const pendente = (e.imei !== null && e.devCelular === null) || (e.chip !== null && e.devChip === null);
+      return {
+        id: e.id,
+        servidor: e.servidor,
+        matricula: e.matricula,
+        itens: [e.imei ? `Celular ${e.imei}` : null, e.chip ? `Chip ${e.chip}` : null].filter(Boolean).join(" + ") || "—",
+        entrega: e.dataEntrega,
+        previsto: e.devolucaoPrevista ?? "—",
+        status: pendente ? "Em uso" : "Devolvido",
+      };
+    }),
     celulares: celulares.map((c) => ({ value: c.imei, label: `${c.marca} ${c.modelo} · IMEI ${c.imei}` })),
     chips: chips.map((c) => ({ value: c.numero, label: `${c.numero} · ICCID ${c.iccid}` })),
   };

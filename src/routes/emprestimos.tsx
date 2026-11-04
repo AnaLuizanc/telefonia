@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User } from "lucide-react";
+import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User, Plus, X } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
-import { Btn, Label, PageHeader } from "@/components/sistel/ui";
+import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,8 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 }
 
 function Emprestimos() {
-  const { celulares, chips } = Route.useLoaderData();
+  const { celulares, chips, emprestimos } = Route.useLoaderData();
+  const [open, setOpen] = useState(false);
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
   const [servidor, setServidor] = useState<Awaited<ReturnType<typeof buscarServidor>>>(null);
@@ -80,6 +81,7 @@ function Emprestimos() {
     }, "Empréstimo registrado com sucesso!");
 
     if (success) {
+      setOpen(false);
       setServidor(null);
       setBuscou(false);
       setQ("");
@@ -98,7 +100,58 @@ function Emprestimos() {
   return (
     <AppShell>
       <LoadingOverlay show={saving} label="Registrando empréstimo..." />
-      <PageHeader title="Registro de Empréstimo" subtitle="Cessão de celular móvel e/ou chip a servidor municipal" />
+      <PageHeader
+        title="Empréstimos e Devoluções"
+        subtitle="Cessão de celular móvel e/ou chip a servidor municipal"
+        actions={emprestimos.length > 0 ? <Btn onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn> : undefined}
+      />
+
+      <div className="card-surface overflow-hidden">
+        {emprestimos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+            <p className="text-sm text-muted-foreground">Nenhum empréstimo registrado.</p>
+            <Btn onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-muted/60">
+                <tr>
+                  <Th>Servidor</Th>
+                  <Th>Matrícula</Th>
+                  <Th>Itens</Th>
+                  <Th>Entrega</Th>
+                  <Th>Devolução prevista</Th>
+                  <Th className="text-center">Status</Th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {emprestimos.map((e) => (
+                  <tr key={e.id} className="hover:bg-muted/40">
+                    <Td className="font-medium">{e.servidor}</Td>
+                    <Td className="font-mono text-xs">{e.matricula}</Td>
+                    <Td>{e.itens}</Td>
+                    <Td>{e.entrega}</Td>
+                    <Td>{e.previsto}</Td>
+                    <Td className="text-center"><Pill tone={e.status === "Em uso" ? "warning" : "success"}>{e.status}</Pill></Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {open && (
+      <div className="fixed inset-0 z-50 overflow-y-auto p-4">
+        <div className="fixed inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
+        <div className="relative mx-auto my-4 w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-navy">Registro de Empréstimo</h2>
+            <button type="button" disabled={saving} onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
       <form onSubmit={handleSubmit} className="grid gap-6">
         <Section n={1} title="Busca de Servidor">
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -302,6 +355,9 @@ function Emprestimos() {
           </Btn>
         </div>
       </form>
+        </div>
+      </div>
+      )}
     </AppShell>
   );
 }
