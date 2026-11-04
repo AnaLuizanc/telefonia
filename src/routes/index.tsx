@@ -81,15 +81,15 @@ function Dashboard() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Setor / Secretaria</Th><Th>Tipo</Th><Th>IP / URI SIP</Th><Th>Falhas</Th><Th>Início da Queda</Th><Th>Inatividade</Th></tr></thead>
+            <thead className="bg-muted/60"><tr><Th>Ramal</Th><Th>Setor / Secretaria</Th><Th className="text-center">Tipo</Th><Th>IP / URI SIP</Th><Th className="text-center">Falhas</Th><Th>Início da Queda</Th><Th>Inatividade</Th></tr></thead>
             <tbody className="divide-y">
               {rows.map((r) => (
                 <tr key={r.ramal} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                   <Td className="font-mono font-semibold text-navy">{r.ramal}</Td>
                   <Td>{r.setor}</Td>
-                  <Td><Pill tone={r.tipo === "Virtual" ? "info" : "neutral"}>{r.tipo}</Pill></Td>
+                  <Td className="text-center"><Pill tone={r.tipo === "Virtual" ? "info" : "neutral"}>{r.tipo}</Pill></Td>
                   <Td className="font-mono text-xs text-muted-foreground">{r.ip}</Td>
-                  <Td><Pill tone={r.falhas >= 3 ? "danger" : "warning"}>{r.falhas}/3 Timeout</Pill></Td>
+                  <Td className="text-center"><Pill tone={r.falhas >= 3 ? "danger" : "warning"}>{r.falhas}/3 Timeout</Pill></Td>
                   <Td className="whitespace-nowrap">{r.inicio}</Td>
                   <Td className="whitespace-nowrap font-medium text-destructive">{r.tempo}</Td>
                 </tr>

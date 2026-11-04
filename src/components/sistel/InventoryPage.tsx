@@ -8,6 +8,8 @@ import { masks, type MaskName } from "@/lib/masks";
 import { cn } from "@/lib/utils";
 
 const centered = (h: string) => /^(estado|status|perfil)$/i.test(h);
+
+export type Field = {
   name: string;
   label: string;
   required?: boolean;
