@@ -33,7 +33,7 @@ function Funcionarios() {
         { header: "Matrícula", className: "font-mono font-semibold text-navy", render: (r) => r.matricula },
         { header: "Nome", render: (r) => <span className="font-medium">{r.nome}</span> },
         { header: "Setor", render: (r) => r.setor },
-        { header: "E-mail", className: "text-muted-foreground", render: (r) => r.email },
+        { header: "E-mail", render: (r) => r.email },
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[

@@ -32,10 +32,10 @@ function Chips() {
       rowKey={(r) => r.iccid}
       searchText={(r) => `${r.iccid} ${r.linha} ${r.operadora} ${r.plano}`}
       columns={[
-        { header: "Linha", className: "font-mono font-semibold text-navy", render: (r) => r.linha },
+        { header: "Linha", className: "font-mono font-semibold", render: (r) => r.linha },
         { header: "ICCID", className: "font-mono text-xs", render: (r) => r.iccid },
         { header: "Operadora", render: (r) => r.operadora },
-        { header: "Plano", className: "text-muted-foreground", render: (r) => r.plano },
+        { header: "Plano", render: (r) => r.plano },
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[

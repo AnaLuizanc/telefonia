@@ -682,6 +682,8 @@ export const devolverEmprestimo = createServerFn({ method: "POST" })
       id: z.number({ required_error: "Empréstimo é obrigatório" }),
       dataDevolucao: z.string().min(1, "Data de devolução é obrigatória"),
       conservacaoDevolucao: z.string().optional(),
+      devolverCelular: z.boolean().default(true),
+      devolverChip: z.boolean().default(true),
     }),
   )
   .handler(async ({ data }) => {
@@ -690,9 +692,9 @@ export const devolverEmprestimo = createServerFn({ method: "POST" })
     const emp = await db.query.emprestimo.findFirst({ where: s.eq(s.emprestimo.id, data.id) });
     if (!emp) throw new Error("Empréstimo não encontrado.");
 
-    const devolverCelular = emp.celularMovelId !== null && emp.dataDevolucaoCelular === null;
-    const devolverChip = emp.chipOperadoraId !== null && emp.dataDevolucaoChip === null;
-    if (!devolverCelular && !devolverChip) throw new Error("Este empréstimo já foi devolvido.");
+    const devolverCelular = data.devolverCelular && emp.celularMovelId !== null && emp.dataDevolucaoCelular === null;
+    const devolverChip = data.devolverChip && emp.chipOperadoraId !== null && emp.dataDevolucaoChip === null;
+    if (!devolverCelular && !devolverChip) throw new Error("Selecione ao menos um item pendente para devolver.");
 
     const [updated] = await db
       .update(s.emprestimo)

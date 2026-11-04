@@ -344,9 +344,11 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
         servidor: e.servidor,
         matricula: e.matricula,
         itens: [e.imei ? `Celular ${e.imei}` : null, e.chip ? `Chip ${e.chip}` : null].filter(Boolean).join(" + ") || "—",
+        celularPendente: e.imei !== null && e.devCelular === null ? e.imei : null,
+        chipPendente: e.chip !== null && e.devChip === null ? e.chip : null,
         entrega: e.dataEntrega,
         previsto: e.devolucaoPrevista ?? "—",
-        status: pendente ? "Em uso" : "Devolvido",
+        status: pendente ? (e.devCelular !== null || e.devChip !== null ? "Devolução parcial" : "Em uso") : "Devolvido",
       };
     }),
     celulares: celulares.map((c) => ({ value: c.imei, label: `${c.marca} ${c.modelo} · IMEI ${c.imei}` })),

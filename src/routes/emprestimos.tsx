@@ -39,7 +39,7 @@ function Emprestimos() {
   const { celulares, chips, emprestimos } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
   const [devolvendo, setDevolvendo] = useState<(typeof emprestimos)[number] | null>(null);
-  const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom" });
+  const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom", celular: false, chip: false });
   const hoje = () => new Date().toISOString().split("T")[0] || "";
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
@@ -109,6 +109,8 @@ function Emprestimos() {
           id: devolvendo.id,
           dataDevolucao: devForm.dataDevolucao,
           conservacaoDevolucao: devForm.conservacaoDevolucao,
+          devolverCelular: devForm.celular,
+          devolverChip: devForm.chip,
         },
       });
     }, "Devolução registrada com sucesso!");
@@ -154,12 +156,12 @@ function Emprestimos() {
                     <Td>{e.previsto}</Td>
                     <Td className="text-center"><Pill tone={e.status === "Em uso" ? "warning" : "success"}>{e.status}</Pill></Td>
                     <Td className="text-center">
-                      {e.status === "Em uso" ? (
+                      {e.status !== "Devolvido" ? (
                         <button
                           type="button"
                           onClick={() => {
                             setDevolvendo(e);
-                            setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom" });
+                            setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom", celular: !!e.celularPendente, chip: !!e.chipPendente });
                           }}
                           className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                           title="Registrar devolução"
@@ -191,7 +193,21 @@ function Emprestimos() {
             <div className="grid gap-4 p-6">
               <div className="rounded-md border bg-muted/20 p-3 text-sm">
                 <div className="font-medium">{devolvendo.servidor}</div>
-                <div className="text-muted-foreground">{devolvendo.itens}</div>
+                <div className="mb-2 text-muted-foreground">Selecione o que está sendo devolvido:</div>
+                <div className="grid gap-2">
+                  {devolvendo.celularPendente && (
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" className="h-4 w-4" checked={devForm.celular} onChange={(ev) => setDevForm({ ...devForm, celular: ev.target.checked })} />
+                      Celular · IMEI {devolvendo.celularPendente}
+                    </label>
+                  )}
+                  {devolvendo.chipPendente && (
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" className="h-4 w-4" checked={devForm.chip} onChange={(ev) => setDevForm({ ...devForm, chip: ev.target.checked })} />
+                      Chip · {devolvendo.chipPendente}
+                    </label>
+                  )}
+                </div>
               </div>
               <div>
                 <Label required>Data de Devolução</Label>
@@ -220,7 +236,7 @@ function Emprestimos() {
             </div>
             <div className="flex justify-end gap-2 border-t px-6 py-4">
               <Btn type="button" variant="outline" disabled={saving} onClick={() => setDevolvendo(null)}>Cancelar</Btn>
-              <Btn type="submit" disabled={saving}>Confirmar Devolução</Btn>
+              <Btn type="submit" disabled={saving || (!devForm.celular && !devForm.chip)}>Confirmar Devolução</Btn>
             </div>
           </form>
         </div>

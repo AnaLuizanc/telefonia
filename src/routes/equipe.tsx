@@ -33,7 +33,7 @@ function Equipe() {
       searchText={(r) => `${r.nome} ${r.email} ${r.perfil}`}
       columns={[
         { header: "Nome", render: (r) => <span className="font-medium">{r.nome}</span> },
-        { header: "E-mail", className: "text-muted-foreground", render: (r) => r.email },
+        { header: "E-mail", render: (r) => r.email },
         { header: "Perfil", render: (r) => <Pill tone={tone[r.perfil as keyof typeof tone]}>{r.perfil}</Pill> },
         { header: "Matrícula", className: "font-mono text-xs", render: (r) => r.matricula },
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },

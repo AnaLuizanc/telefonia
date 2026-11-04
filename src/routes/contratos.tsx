@@ -32,11 +32,11 @@ function Contratos() {
       rowKey={(r) => String(r.id)}
       searchText={(r) => `${r.numero} ${r.fornecedor} ${r.objeto}`}
       columns={[
-        { header: "Nº", className: "font-mono font-semibold text-navy", render: (r) => r.numero },
+        { header: "Nº", className: "font-mono font-semibold", render: (r) => r.numero },
         { header: "Fornecedor", render: (r) => <span className="font-medium">{r.fornecedor}</span> },
-        { header: "Objeto", className: "text-muted-foreground", render: (r) => r.objeto },
+        { header: "Objeto", render: (r) => r.objeto },
         { header: "Vigência até", render: (r) => r.fim },
-        { header: "Valor", className: "font-mono text-xs", render: (r) => r.valor },
+        { header: "Valor", render: (r) => r.valor },
         { header: "Status", render: (r) => <Pill tone={tone[r.status as keyof typeof tone]}>{r.status}</Pill> },
       ]}
       fields={[

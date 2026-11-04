@@ -32,7 +32,7 @@ function Logs() {
         { header: "Data/Hora", className: "font-mono text-xs", render: (r) => r.data },
         { header: "Usuário", render: (r) => <span className="font-medium">{r.usuario}</span> },
         { header: "Ação", render: (r) => <Pill tone={tone[r.acao as keyof typeof tone]}>{r.acao}</Pill> },
-        { header: "Item", className: "text-muted-foreground", render: (r) => r.alvo },
+        { header: "Item", render: (r) => r.alvo },
       ]}
     />
   );

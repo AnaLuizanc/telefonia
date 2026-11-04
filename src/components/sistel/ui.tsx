@@ -59,7 +59,7 @@ export function Label({ children, required }: { children: ReactNode; required?: 
 }
 
 export function Th({ children, className }: { children: ReactNode; className?: string }) {
-  return <th className={cn("px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground", className)}>{children}</th>;
+  return <th className={cn("bg-sidebar px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-sidebar-foreground", className)}>{children}</th>;
 }
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
   return <td className={cn("px-4 py-3 text-sm", className)}>{children}</td>;

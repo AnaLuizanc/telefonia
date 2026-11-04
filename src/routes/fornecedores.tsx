@@ -33,7 +33,7 @@ function Fornecedores() {
         { header: "Razão Social", render: (r) => <span className="font-medium">{r.nome}</span> },
         { header: "CNPJ", className: "font-mono text-xs", render: (r) => r.cnpj },
         { header: "Telefone", className: "font-mono text-xs", render: (r) => r.telefone },
-        { header: "Contato", className: "text-muted-foreground", render: (r) => r.email },
+        { header: "Contato", className: "font-mono text-xs", render: (r) => r.email },
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "danger"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[

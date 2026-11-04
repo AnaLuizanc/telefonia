@@ -33,9 +33,9 @@ function Celulares() {
       searchText={(r) => `${r.imei} ${r.modelo} ${r.resp} ${r.setor}`}
       columns={[
         { header: "Modelo", render: (r) => <span className="font-medium">{r.modelo}</span> },
-        { header: "IMEI", className: "font-mono text-xs", render: (r) => r.imei },
+        { header: "IMEI", render: (r) => r.imei },
         { header: "Responsável", render: (r) => r.resp },
-        { header: "Setor", className: "text-muted-foreground", render: (r) => r.setor },
+        { header: "Setor", render: (r) => r.setor },
         { header: "Estado", render: (r) => <Pill tone={tone[r.estado as keyof typeof tone]}>{r.estado}</Pill> },
       ]}
       fields={[

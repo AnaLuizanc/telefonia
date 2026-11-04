@@ -33,8 +33,8 @@ function Aparelhos() {
       searchText={(r) => `${r.ip} ${r.modelo} ${r.local}`}
       columns={[
         { header: "Modelo", render: (r) => <span className="font-medium">{r.modelo}</span> },
-        { header: "IP", className: "font-mono text-xs", render: (r) => r.ip },
-        { header: "Localização", className: "text-muted-foreground", render: (r) => r.local },
+        { header: "IP", render: (r) => r.ip },
+        { header: "Localização", render: (r) => r.local },
         { header: "Estado", render: (r) => <Pill tone={tone[r.estado as keyof typeof tone]}>{r.estado}</Pill> },
       ]}
       fields={[
