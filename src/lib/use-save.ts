@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { toast } from "sonner";
+import Swal from "sweetalert2";
+
+/** Duração dos avisos: 4s (padrão anterior) + 1s. */
+const ALERT_DURATION_MS = 5000;
+
+function notify(icon: "success" | "error", title: string) {
+  void Swal.fire({
+    icon,
+    title,
+    position: "center",
+    timer: ALERT_DURATION_MS,
+    timerProgressBar: true,
+    showConfirmButton: false,
+  });
+}
 
 /** Mensagem legível para erros vindos do servidor (inclui erros do zod serializados em JSON). */
 function messageOf(e: unknown) {
@@ -29,10 +43,10 @@ export function useSave() {
     try {
       await fn();
       await router.invalidate();
-      toast.success(successMessage);
+      notify("success", successMessage);
       return true;
     } catch (e) {
-      toast.error(messageOf(e));
+      notify("error", messageOf(e));
       return false;
     } finally {
       setSaving(false);
