@@ -54,6 +54,14 @@ docker compose down -v
 
 ---
 
+## 🔥 Desenvolvimento com hot reload (sem rebuild)
+
+```sh
+docker compose --profile dev up dev
+```
+
+Acesse [http://localhost:8081](http://localhost:8081). O código é montado no contêiner, então salvar um arquivo atualiza a página sem `--build`. Na primeira vez, popule o banco com `docker compose exec dev npm run db:seed`. Use `docker compose up --build` apenas para validar a versão de produção (porta 8080).
+
 ## 💻 Desenvolvimento Local (Sem Docker para a aplicação)
 
 Caso queira rodar apenas o banco no Docker e o Node.js na sua máquina:

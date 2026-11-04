@@ -37,5 +37,27 @@ services:
       # Opcional: monta pasta de uploads se houver no futuro
       - ./public:/app/public:ro
 
+  # Modo desenvolvimento (hot reload): docker compose --profile dev up dev
+  # O código do host é montado no contêiner, então salvar um arquivo atualiza a página sem rebuild.
+  dev:
+    profiles: ["dev"]
+    image: node:22-alpine
+    container_name: telefonia_dev
+    working_dir: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://telefonia:telefonia@db:5432/telefonia
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "8081:8080"
+    volumes:
+      - .:/app
+      # node_modules próprio do contêiner (binários nativos do Alpine), sem misturar com o do host
+      - dev_node_modules:/app/node_modules
+    command: sh -c "npm install && npm run db:migrate && npm run dev -- --host 0.0.0.0"
+
 volumes:
   pgdata:
+  dev_node_modules:
