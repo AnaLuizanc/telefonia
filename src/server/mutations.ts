@@ -106,7 +106,9 @@ export const criarContrato = createServerFn({ method: "POST" })
         fornecedorId: forn.id,
         objetoContrato: data.objetoContrato,
         valorMensal: data.valorMensal.replace(/[^\d.,]/g, "").replace(",", "."),
-        quantidadeAparelhosFixos: data.quantidadeAparelhosFixos ? Number(data.quantidadeAparelhosFixos) : null,
+        quantidadeAparelhosFixos: data.quantidadeAparelhosFixos
+          ? Number(data.quantidadeAparelhosFixos)
+          : null,
         dataInicioVigencia: data.dataInicioVigencia,
         dataFimVigencia: data.dataFimVigencia,
         metricasSla: data.metricasSla || null,
@@ -142,7 +144,9 @@ export const editarContrato = createServerFn({ method: "POST" })
       fornecedorId: forn.id,
       objetoContrato: data.objetoContrato,
       valorMensal: data.valorMensal.replace(/[^\d.,]/g, "").replace(",", "."),
-      quantidadeAparelhosFixos: data.quantidadeAparelhosFixos ? Number(data.quantidadeAparelhosFixos) : null,
+      quantidadeAparelhosFixos: data.quantidadeAparelhosFixos
+        ? Number(data.quantidadeAparelhosFixos)
+        : null,
       dataFimVigencia: data.dataFimVigencia,
       metricasSla: data.metricasSla || null,
       status: data.status,
@@ -376,9 +380,17 @@ export const criarChip = createServerFn({ method: "POST" })
   .validator(
     z.object({
       fornecedorNome: z.string().min(1, "Fornecedor é obrigatório"),
+      contratoObjeto: z.string().optional(),
+      contratoTelefoniaId: z.number().nullable().optional(),
       numero: z.string().min(1, "Número é obrigatório"),
       iccid: z.string().min(1, "ICCID é obrigatório"),
+      imsi: z.string().min(1, "IMSI é obrigatório"),
+      ban: z.string().optional(),
+      dataAtivacao: z.string().optional(),
       planoDados: z.string().optional(),
+      franquiaVoz: z.string().optional(),
+      cicloFaturamentoInicio: z.string().optional(),
+      cicloFaturamentoFim: z.string().optional(),
       status: z.string().default("Ativo"),
       observacoes: z.string().optional(),
     }),
@@ -390,13 +402,33 @@ export const criarChip = createServerFn({ method: "POST" })
     });
     if (!forn) throw new Error("Fornecedor não encontrado");
 
+    let contratoId: number | null = data.contratoTelefoniaId ?? null;
+    if (!contratoId && data.contratoObjeto && data.contratoObjeto !== "(Nenhum)") {
+      const match = data.contratoObjeto.match(/^CT-(\d+)/);
+      if (match) {
+        contratoId = Number(match[1]);
+      } else {
+        const ct = await db.query.contratoTelefonia.findFirst({
+          where: s.eq(s.contratoTelefonia.objetoContrato, data.contratoObjeto),
+        });
+        if (ct) contratoId = ct.id;
+      }
+    }
+
     const [inserted] = await db
       .insert(s.chipOperadora)
       .values({
         fornecedorId: forn.id,
+        contratoTelefoniaId: contratoId,
         numero: data.numero,
         iccid: data.iccid,
+        imsi: data.imsi,
+        ban: data.ban || null,
+        dataAtivacao: data.dataAtivacao || null,
         planoDados: data.planoDados || null,
+        franquiaVoz: data.franquiaVoz || null,
+        cicloFaturamentoInicio: data.cicloFaturamentoInicio || null,
+        cicloFaturamentoFim: data.cicloFaturamentoFim || null,
         status: data.status,
         observacoes: data.observacoes || null,
       })
@@ -407,11 +439,20 @@ export const criarChip = createServerFn({ method: "POST" })
 export const editarChip = createServerFn({ method: "POST" })
   .validator(
     z.object({
-      iccidOriginal: z.string(),
+      id: z.number().optional(),
+      iccidOriginal: z.string().optional(),
       fornecedorNome: z.string().optional(),
+      contratoObjeto: z.string().optional(),
+      contratoTelefoniaId: z.number().nullable().optional(),
       numero: z.string().min(1, "Número é obrigatório"),
       iccid: z.string().min(1, "ICCID é obrigatório"),
+      imsi: z.string().min(1, "IMSI é obrigatório"),
+      ban: z.string().optional(),
+      dataAtivacao: z.string().optional(),
       planoDados: z.string().optional(),
+      franquiaVoz: z.string().optional(),
+      cicloFaturamentoInicio: z.string().optional(),
+      cicloFaturamentoFim: z.string().optional(),
       status: z.string().default("Ativo"),
       observacoes: z.string().optional(),
     }),
@@ -421,8 +462,14 @@ export const editarChip = createServerFn({ method: "POST" })
     const updateFields: any = {
       numero: data.numero,
       iccid: data.iccid,
+      imsi: data.imsi,
+      ban: data.ban || null,
+      dataAtivacao: data.dataAtivacao || null,
       status: data.status,
       planoDados: data.planoDados || null,
+      franquiaVoz: data.franquiaVoz || null,
+      cicloFaturamentoInicio: data.cicloFaturamentoInicio || null,
+      cicloFaturamentoFim: data.cicloFaturamentoFim || null,
     };
     if (data.observacoes !== undefined) updateFields.observacoes = data.observacoes || null;
 
@@ -433,10 +480,37 @@ export const editarChip = createServerFn({ method: "POST" })
       if (forn) updateFields.fornecedorId = forn.id;
     }
 
+    if (data.contratoTelefoniaId !== undefined) {
+      updateFields.contratoTelefoniaId = data.contratoTelefoniaId;
+    } else if (data.contratoObjeto !== undefined) {
+      if (!data.contratoObjeto || data.contratoObjeto === "(Nenhum)") {
+        updateFields.contratoTelefoniaId = null;
+      } else {
+        const match = data.contratoObjeto.match(/^CT-(\d+)/);
+        if (match) {
+          updateFields.contratoTelefoniaId = Number(match[1]);
+        } else {
+          const ct = await db.query.contratoTelefonia.findFirst({
+            where: s.eq(s.contratoTelefonia.objetoContrato, data.contratoObjeto),
+          });
+          if (ct) updateFields.contratoTelefoniaId = ct.id;
+        }
+      }
+    }
+
+    let whereClause;
+    if (data.id) {
+      whereClause = s.eq(s.chipOperadora.id, data.id);
+    } else if (data.iccidOriginal) {
+      whereClause = s.eq(s.chipOperadora.iccid, data.iccidOriginal);
+    } else {
+      whereClause = s.eq(s.chipOperadora.iccid, data.iccid);
+    }
+
     const [updated] = await db
       .update(s.chipOperadora)
       .set(updateFields)
-      .where(s.eq(s.chipOperadora.iccid, data.iccidOriginal))
+      .where(whereClause)
       .returning();
     return updated;
   });
@@ -692,9 +766,12 @@ export const devolverEmprestimo = createServerFn({ method: "POST" })
     const emp = await db.query.emprestimo.findFirst({ where: s.eq(s.emprestimo.id, data.id) });
     if (!emp) throw new Error("Empréstimo não encontrado.");
 
-    const devolverCelular = data.devolverCelular && emp.celularMovelId !== null && emp.dataDevolucaoCelular === null;
-    const devolverChip = data.devolverChip && emp.chipOperadoraId !== null && emp.dataDevolucaoChip === null;
-    if (!devolverCelular && !devolverChip) throw new Error("Selecione ao menos um item pendente para devolver.");
+    const devolverCelular =
+      data.devolverCelular && emp.celularMovelId !== null && emp.dataDevolucaoCelular === null;
+    const devolverChip =
+      data.devolverChip && emp.chipOperadoraId !== null && emp.dataDevolucaoChip === null;
+    if (!devolverCelular && !devolverChip)
+      throw new Error("Selecione ao menos um item pendente para devolver.");
 
     const [updated] = await db
       .update(s.emprestimo)

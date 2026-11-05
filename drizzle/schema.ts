@@ -32,7 +32,9 @@ export const fornecedor = pgTable("fornecedor", {
 
 export const contratoTelefonia = pgTable("contrato_telefonia", {
   id: id(),
-  fornecedorId: fk().notNull().references(() => fornecedor.id),
+  fornecedorId: fk()
+    .notNull()
+    .references(() => fornecedor.id),
   objetoContrato: varchar({ length: 500 }).notNull(),
   valorMensal: numeric({ precision: 12, scale: 2 }).notNull(),
   quantidadeAparelhosFixos: integer(),
@@ -45,7 +47,9 @@ export const contratoTelefonia = pgTable("contrato_telefonia", {
 
 export const aparelhoFixo = pgTable("aparelho_fixo", {
   id: id(),
-  fornecedorId: fk().notNull().references(() => fornecedor.id),
+  fornecedorId: fk()
+    .notNull()
+    .references(() => fornecedor.id),
   contratoTelefoniaId: fk().references(() => contratoTelefonia.id),
   marca: varchar({ length: 100 }).notNull(),
   modelo: varchar({ length: 100 }).notNull(),
@@ -73,9 +77,15 @@ export const setor = pgTable("setor", {
 
 export const ramal = pgTable("ramal", {
   id: id(),
-  aparelhoFixoId: fk().unique().references(() => aparelhoFixo.id),
-  dotacaoId: fk().notNull().references(() => dotacao.id),
-  setorId: fk().notNull().references(() => setor.id),
+  aparelhoFixoId: fk()
+    .unique()
+    .references(() => aparelhoFixo.id),
+  dotacaoId: fk()
+    .notNull()
+    .references(() => dotacao.id),
+  setorId: fk()
+    .notNull()
+    .references(() => setor.id),
   numero: varchar({ length: 30 }).notNull().unique(),
   senhaSip: varchar({ length: 255 }),
   ehVirtual: boolean().notNull(),
@@ -88,7 +98,9 @@ export const registroInatividade = pgTable(
   "registro_inatividade",
   {
     id: id(),
-    ramalId: fk().notNull().references(() => ramal.id),
+    ramalId: fk()
+      .notNull()
+      .references(() => ramal.id),
     dataHoraInicio: timestamp().notNull(),
     dataHoraFim: timestamp(), // NULL while the incident is open
     observacoes: text(),
@@ -98,7 +110,9 @@ export const registroInatividade = pgTable(
 
 export const funcionario = pgTable("funcionario", {
   id: id(),
-  setorId: fk().notNull().references(() => setor.id),
+  setorId: fk()
+    .notNull()
+    .references(() => setor.id),
   matricula: varchar({ length: 30 }).notNull().unique(),
   nomeCompleto: varchar({ length: 255 }).notNull(),
   cpf: varchar({ length: 14 }).notNull().unique(),
@@ -120,18 +134,29 @@ export const celularMovel = pgTable("celular_movel", {
 
 export const chipOperadora = pgTable("chip_operadora", {
   id: id(),
-  fornecedorId: fk().notNull().references(() => fornecedor.id),
+  fornecedorId: fk()
+    .notNull()
+    .references(() => fornecedor.id),
   contratoTelefoniaId: fk().references(() => contratoTelefonia.id),
   numero: varchar({ length: 30 }).notNull().unique(),
   iccid: varchar({ length: 25 }).notNull().unique(),
+  imsi: varchar({ length: 30 }).notNull().unique(),
+  ban: varchar({ length: 50 }),
+  dataAtivacao: date(),
   planoDados: varchar({ length: 255 }),
+  franquiaVoz: varchar({ length: 255 }),
+  cicloFaturamentoInicio: date(),
+  cicloFaturamentoFim: date(),
   status: varchar({ length: 20 }).notNull(), // Ativo | Disponível | Bloqueado | Cancelado
   observacoes: text(),
 });
 
 export const usuario = pgTable("usuario", {
   id: id(),
-  funcionarioId: fk().notNull().unique().references(() => funcionario.id),
+  funcionarioId: fk()
+    .notNull()
+    .unique()
+    .references(() => funcionario.id),
   senhaHash: varchar({ length: 255 }).notNull(),
   perfilAcesso: varchar({ length: 20 }).notNull(), // Administrador | Gestor | Operador
   status: varchar({ length: 20 }).notNull(), // Ativo | Inativo
@@ -139,8 +164,12 @@ export const usuario = pgTable("usuario", {
 
 export const emprestimo = pgTable("emprestimo", {
   id: id(),
-  funcionarioId: fk().notNull().references(() => funcionario.id),
-  usuarioId: fk().notNull().references(() => usuario.id),
+  funcionarioId: fk()
+    .notNull()
+    .references(() => funcionario.id),
+  usuarioId: fk()
+    .notNull()
+    .references(() => usuario.id),
   celularMovelId: fk().references(() => celularMovel.id),
   chipOperadoraId: fk().references(() => chipOperadora.id),
   dataEntrega: date().notNull(),
@@ -163,8 +192,12 @@ export const permissaoModulo = pgTable("permissao_modulo", {
 export const usuarioPermissao = pgTable(
   "usuario_permissao",
   {
-    usuarioId: fk().notNull().references(() => usuario.id, { onDelete: "cascade" }),
-    permissaoModuloId: fk().notNull().references(() => permissaoModulo.id, { onDelete: "cascade" }),
+    usuarioId: fk()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "cascade" }),
+    permissaoModuloId: fk()
+      .notNull()
+      .references(() => permissaoModulo.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.usuarioId, t.permissaoModuloId] })],
 );

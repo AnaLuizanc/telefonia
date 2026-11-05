@@ -1,4 +1,4 @@
-export type MaskName = "cnpj" | "cpf" | "phone" | "matricula" | "imei" | "iccid" | "email";
+export type MaskName = "cnpj" | "cpf" | "phone" | "matricula" | "imei" | "iccid" | "email" | "imsi";
 
 type Mask = {
   format: (raw: string) => string;
@@ -85,5 +85,12 @@ export const masks: Record<MaskName, Mask> = {
     maxLength: 254,
     inputMode: "email",
     title: "Endereço de e-mail válido",
+  },
+  imsi: {
+    format: (raw) => digits(raw, 15),
+    maxLength: 15,
+    inputMode: "numeric",
+    pattern: "\\d{14,15}",
+    title: "IMSI com 14 ou 15 dígitos",
   },
 };

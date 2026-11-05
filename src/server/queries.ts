@@ -4,7 +4,11 @@ import { z } from "zod";
 // Tudo que toca o banco é importado dinamicamente dentro dos handlers,
 // para que o cliente nunca carregue o driver do Postgres.
 export const ctx = async () => {
-  const [{ db }, schema, orm] = await Promise.all([import("./db"), import("../../drizzle/schema"), import("drizzle-orm")]);
+  const [{ db }, schema, orm] = await Promise.all([
+    import("./db"),
+    import("../../drizzle/schema"),
+    import("drizzle-orm"),
+  ]);
   // `s` reúne as tabelas e os operadores (eq, and, isNull...) do drizzle-orm.
   return { db, s: { ...schema, ...orm } };
 };
@@ -16,7 +20,8 @@ const fmtDateTime = (d: Date | null, seconds = false) =>
   d
     ? `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${seconds ? `:${pad(d.getUTCSeconds())}` : ""}`
     : "";
-const brl = (v: string) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl = (v: string) =>
+  Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDuration = (ms: number) => {
   const min = Math.max(0, Math.floor(ms / 60000));
   if (min < 60) return `${min}min`;
@@ -44,7 +49,10 @@ export const getContratos = createServerFn({ method: "GET" }).handler(async () =
     .from(s.contratoTelefonia)
     .innerJoin(s.fornecedor, s.eq(s.fornecedor.id, s.contratoTelefonia.fornecedorId))
     .orderBy(s.contratoTelefonia.id);
-  const fornecedores = await db.select({ nome: s.fornecedor.razaoSocial }).from(s.fornecedor).orderBy(s.fornecedor.id);
+  const fornecedores = await db
+    .select({ nome: s.fornecedor.razaoSocial })
+    .from(s.fornecedor)
+    .orderBy(s.fornecedor.id);
   return {
     fornecedores: fornecedores.map((f) => f.nome),
     rows: rows.map(({ c, fornecedor }) => ({
@@ -87,7 +95,10 @@ export const getEquipe = createServerFn({ method: "GET" }).handler(async () => {
     .from(s.usuario)
     .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.usuario.funcionarioId))
     .orderBy(s.usuario.id);
-  const funcionarios = await db.select({ nome: s.funcionario.nomeCompleto }).from(s.funcionario).orderBy(s.funcionario.id);
+  const funcionarios = await db
+    .select({ nome: s.funcionario.nomeCompleto })
+    .from(s.funcionario)
+    .orderBy(s.funcionario.id);
   return {
     funcionarios: funcionarios.map((x) => x.nome),
     rows: rows.map(({ u, f }) => ({
@@ -104,7 +115,10 @@ export const getEquipe = createServerFn({ method: "GET" }).handler(async () => {
 export const getAparelhos = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
   const rows = await db.select().from(s.aparelhoFixo).orderBy(s.aparelhoFixo.id);
-  const fornecedores = await db.select({ nome: s.fornecedor.razaoSocial }).from(s.fornecedor).orderBy(s.fornecedor.id);
+  const fornecedores = await db
+    .select({ nome: s.fornecedor.razaoSocial })
+    .from(s.fornecedor)
+    .orderBy(s.fornecedor.id);
   return {
     fornecedores: fornecedores.map((f) => f.nome),
     rows: rows.map((r) => ({
@@ -124,7 +138,10 @@ export const getCelulares = createServerFn({ method: "GET" }).handler(async () =
     .from(s.celularMovel)
     .leftJoin(
       s.emprestimo,
-      s.and(s.eq(s.emprestimo.celularMovelId, s.celularMovel.id), s.isNull(s.emprestimo.dataDevolucaoCelular)),
+      s.and(
+        s.eq(s.emprestimo.celularMovelId, s.celularMovel.id),
+        s.isNull(s.emprestimo.dataDevolucaoCelular),
+      ),
     )
     .leftJoin(s.funcionario, s.eq(s.funcionario.id, s.emprestimo.funcionarioId))
     .leftJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
@@ -141,19 +158,64 @@ export const getCelulares = createServerFn({ method: "GET" }).handler(async () =
 export const getChips = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
   const rows = await db
-    .select({ c: s.chipOperadora, operadora: s.fornecedor.razaoSocial })
+    .select({
+      c: s.chipOperadora,
+      operadora: s.fornecedor.razaoSocial,
+      contratoObjeto: s.contratoTelefonia.objetoContrato,
+    })
     .from(s.chipOperadora)
     .innerJoin(s.fornecedor, s.eq(s.fornecedor.id, s.chipOperadora.fornecedorId))
+    .leftJoin(
+      s.contratoTelefonia,
+      s.eq(s.contratoTelefonia.id, s.chipOperadora.contratoTelefoniaId),
+    )
     .orderBy(s.chipOperadora.id);
-  const fornecedores = await db.select({ nome: s.fornecedor.razaoSocial }).from(s.fornecedor).orderBy(s.fornecedor.id);
+
+  const fornecedores = await db
+    .select({ nome: s.fornecedor.razaoSocial })
+    .from(s.fornecedor)
+    .orderBy(s.fornecedor.id);
+  const contratos = await db
+    .select({ id: s.contratoTelefonia.id, objeto: s.contratoTelefonia.objetoContrato })
+    .from(s.contratoTelefonia)
+    .orderBy(s.contratoTelefonia.id);
+
   return {
     fornecedores: fornecedores.map((f) => f.nome),
-    rows: rows.map(({ c, operadora }) => ({
-      iccid: c.iccid,
+    contratos: contratos.map((c) => `CT-${String(c.id).padStart(4, "0")} · ${c.objeto}`),
+    rows: rows.map(({ c, operadora, contratoObjeto }) => ({
+      id: c.id,
       linha: c.numero,
+      numero: c.numero,
+      iccid: c.iccid,
+      imsi: c.imsi,
+      ban: c.ban ?? "—",
+      banRaw: c.ban ?? "",
+      dataAtivacao: c.dataAtivacao ?? "",
+      dataAtivacaoFmt: c.dataAtivacao ? fmtDate(c.dataAtivacao) : "—",
       operadora,
+      fornecedorNome: operadora,
+      contratoTelefoniaId: c.contratoTelefoniaId,
+      contrato:
+        c.contratoTelefoniaId && contratoObjeto
+          ? `CT-${String(c.contratoTelefoniaId).padStart(4, "0")} · ${contratoObjeto}`
+          : "—",
+      contratoOption:
+        c.contratoTelefoniaId && contratoObjeto
+          ? `CT-${String(c.contratoTelefoniaId).padStart(4, "0")} · ${contratoObjeto}`
+          : "",
       plano: c.planoDados ?? "—",
+      planoDados: c.planoDados ?? "",
+      franquiaVoz: c.franquiaVoz ?? "",
+      franquiaVozFmt: c.franquiaVoz ?? "—",
+      cicloFaturamentoInicio: c.cicloFaturamentoInicio ?? "",
+      cicloFaturamentoFim: c.cicloFaturamentoFim ?? "",
+      cicloFmt:
+        c.cicloFaturamentoInicio || c.cicloFaturamentoFim
+          ? `${c.cicloFaturamentoInicio ? fmtDate(c.cicloFaturamentoInicio) : "—"} a ${c.cicloFaturamentoFim ? fmtDate(c.cicloFaturamentoFim) : "—"}`
+          : "—",
       status: c.status,
+      observacoes: c.observacoes ?? "",
     })),
   };
 });
@@ -194,8 +256,14 @@ export const getRamais = createServerFn({ method: "GET" }).handler(async () => {
     .orderBy(s.aparelhoFixo.id);
   return {
     setores: setores.map((x) => x.nome),
-    dotacoes: dotacoes.map((d) => ({ value: d.nome, label: `${d.nome} · ${d.finalidade ?? ""} — ${d.secretariaResponsavel}` })),
-    aparelhosLivres: livres.map(({ ap }) => ({ value: ap.enderecoIp ?? "", label: `${ap.enderecoIp ?? "sem IP"} · ${ap.localizacao ?? ""}` })),
+    dotacoes: dotacoes.map((d) => ({
+      value: d.nome,
+      label: `${d.nome} · ${d.finalidade ?? ""} — ${d.secretariaResponsavel}`,
+    })),
+    aparelhosLivres: livres.map(({ ap }) => ({
+      value: ap.enderecoIp ?? "",
+      label: `${ap.enderecoIp ?? "sem IP"} · ${ap.localizacao ?? ""}`,
+    })),
     rows: rows.map(({ r, setor, dot, ap }) => ({
       n: r.numero,
       setor,
@@ -211,7 +279,12 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   const { db, s } = await ctx();
   const todos = await db.select({ status: s.ramal.status }).from(s.ramal);
   const abertos = await db
-    .select({ i: s.registroInatividade, r: s.ramal, setor: s.setor.nome, ip: s.aparelhoFixo.enderecoIp })
+    .select({
+      i: s.registroInatividade,
+      r: s.ramal,
+      setor: s.setor.nome,
+      ip: s.aparelhoFixo.enderecoIp,
+    })
     .from(s.registroInatividade)
     .innerJoin(s.ramal, s.eq(s.ramal.id, s.registroInatividade.ramalId))
     .innerJoin(s.setor, s.eq(s.setor.id, s.ramal.setorId))
@@ -276,7 +349,9 @@ export const getInatividade = createServerFn({ method: "GET" }).handler(async ()
 export const getInventario = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
   const setores = await db.select().from(s.setor).orderBy(s.setor.id);
-  const ramais = await db.select({ setorId: s.ramal.setorId, aparelho: s.ramal.aparelhoFixoId }).from(s.ramal);
+  const ramais = await db
+    .select({ setorId: s.ramal.setorId, aparelho: s.ramal.aparelhoFixoId })
+    .from(s.ramal);
   const emp = await db
     .select({
       setorId: s.funcionario.setorId,
@@ -291,7 +366,8 @@ export const getInventario = createServerFn({ method: "GET" }).handler(async () 
     .map((st) => ({
       setor: st.nome,
       fixos: ramais.filter((r) => r.setorId === st.id && r.aparelho !== null).length,
-      moveis: emp.filter((e) => e.setorId === st.id && e.celular !== null && e.devCel === null).length,
+      moveis: emp.filter((e) => e.setorId === st.id && e.celular !== null && e.devCel === null)
+        .length,
       chips: emp.filter((e) => e.setorId === st.id && e.chip !== null && e.devChip === null).length,
       ramais: ramais.filter((r) => r.setorId === st.id).length,
     }))
@@ -317,8 +393,14 @@ export const getConsulta = createServerFn({ method: "GET" }).handler(async () =>
 
 export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
-  const celulares = await db.select().from(s.celularMovel).where(s.eq(s.celularMovel.statusOperacional, "Disponível"));
-  const chips = await db.select().from(s.chipOperadora).where(s.eq(s.chipOperadora.status, "Disponível"));
+  const celulares = await db
+    .select()
+    .from(s.celularMovel)
+    .where(s.eq(s.celularMovel.statusOperacional, "Disponível"));
+  const chips = await db
+    .select()
+    .from(s.chipOperadora)
+    .where(s.eq(s.chipOperadora.status, "Disponível"));
   const lista = await db
     .select({
       id: s.emprestimo.id,
@@ -338,20 +420,31 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
     .orderBy(s.emprestimo.id);
   return {
     emprestimos: lista.map((e) => {
-      const pendente = (e.imei !== null && e.devCelular === null) || (e.chip !== null && e.devChip === null);
+      const pendente =
+        (e.imei !== null && e.devCelular === null) || (e.chip !== null && e.devChip === null);
       return {
         id: e.id,
         servidor: e.servidor,
         matricula: e.matricula,
-        itens: [e.imei ? `Celular ${e.imei}` : null, e.chip ? `Chip ${e.chip}` : null].filter(Boolean).join(" + ") || "—",
+        itens:
+          [e.imei ? `Celular ${e.imei}` : null, e.chip ? `Chip ${e.chip}` : null]
+            .filter(Boolean)
+            .join(" + ") || "—",
         celularPendente: e.imei !== null && e.devCelular === null ? e.imei : null,
         chipPendente: e.chip !== null && e.devChip === null ? e.chip : null,
         entrega: e.dataEntrega,
         previsto: e.devolucaoPrevista ?? "—",
-        status: pendente ? (e.devCelular !== null || e.devChip !== null ? "Devolução parcial" : "Em uso") : "Devolvido",
+        status: pendente
+          ? e.devCelular !== null || e.devChip !== null
+            ? "Devolução parcial"
+            : "Em uso"
+          : "Devolvido",
       };
     }),
-    celulares: celulares.map((c) => ({ value: c.imei, label: `${c.marca} ${c.modelo} · IMEI ${c.imei}` })),
+    celulares: celulares.map((c) => ({
+      value: c.imei,
+      label: `${c.marca} ${c.modelo} · IMEI ${c.imei}`,
+    })),
     chips: chips.map((c) => ({ value: c.numero, label: `${c.numero} · ICCID ${c.iccid}` })),
   };
 });
@@ -379,12 +472,23 @@ export const buscarServidor = createServerFn({ method: "POST" })
         s.and(
           s.eq(s.emprestimo.funcionarioId, hit.f.id),
           s.or(
-            s.and(s.isNotNull(s.emprestimo.celularMovelId), s.isNull(s.emprestimo.dataDevolucaoCelular)),
-            s.and(s.isNotNull(s.emprestimo.chipOperadoraId), s.isNull(s.emprestimo.dataDevolucaoChip)),
+            s.and(
+              s.isNotNull(s.emprestimo.celularMovelId),
+              s.isNull(s.emprestimo.dataDevolucaoCelular),
+            ),
+            s.and(
+              s.isNotNull(s.emprestimo.chipOperadoraId),
+              s.isNull(s.emprestimo.dataDevolucaoChip),
+            ),
           ),
         ),
       );
-    const itens = pend.flatMap((p) => [p.imei ? `Celular IMEI ${p.imei}` : null, p.numero ? `Chip ${p.numero}` : null]).filter((x): x is string => x !== null);
+    const itens = pend
+      .flatMap((p) => [
+        p.imei ? `Celular IMEI ${p.imei}` : null,
+        p.numero ? `Chip ${p.numero}` : null,
+      ])
+      .filter((x): x is string => x !== null);
     return {
       id: hit.f.id,
       nome: hit.f.nomeCompleto,
