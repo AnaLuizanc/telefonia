@@ -7,9 +7,9 @@ import { criarContrato, editarContrato } from "@/server/mutations";
 export const Route = createFileRoute("/contratos")({
   head: () => ({
     meta: [
-      { title: "Contratos — SISTEL" },
+      { title: "Contratos" },
       { name: "description", content: "Gestão de contratos com operadoras e fornecedores, com vigência e valores." },
-      { property: "og:title", content: "Contratos — SISTEL" },
+      { property: "og:title", content: "Contratos" },
       { property: "og:description", content: "Gestão de contratos com operadoras e fornecedores, com vigência e valores." },
     ],
   }),

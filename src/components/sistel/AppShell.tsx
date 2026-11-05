@@ -15,7 +15,7 @@ const nav: { group: string; items: Item[] }[] = [
       { label: "Fornecedores", icon: Building2, to: "/fornecedores" },
       { label: "Funcionários", icon: Users, to: "/funcionarios" },
       { label: "Aparelhos Fixos", icon: Phone, to: "/aparelhos" },
-      { label: "Celulares Móveis", icon: Smartphone, to: "/celulares" },
+      { label: "Celulares", icon: Smartphone, to: "/celulares" },
       { label: "Chips", icon: CreditCard, to: "/chips" },
       { label: "Ramais", icon: Hash, to: "/ramais" },
     ],

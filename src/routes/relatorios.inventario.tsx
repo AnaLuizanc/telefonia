@@ -7,9 +7,9 @@ import { getInventario } from "@/server/queries";
 export const Route = createFileRoute("/relatorios/inventario")({
   head: () => ({
     meta: [
-      { title: "Relatórios de Inventário — SISTEL" },
+      { title: "Relatórios de Inventário" },
       { name: "description", content: "Posição consolidada do inventário de aparelhos, chips e ramais por setor." },
-      { property: "og:title", content: "Relatórios de Inventário — SISTEL" },
+      { property: "og:title", content: "Relatórios de Inventário" },
       { property: "og:description", content: "Posição consolidada do inventário de aparelhos, chips e ramais por setor." },
     ],
   }),

@@ -8,9 +8,9 @@ import { getDashboard } from "@/server/queries";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Painel em Tempo Real — SISTEL" },
+      { title: "Painel em Tempo Real" },
       { name: "description", content: "Monitoramento em tempo real dos ramais da rede telefônica municipal." },
-      { property: "og:title", content: "Painel em Tempo Real — SISTEL" },
+      { property: "og:title", content: "Painel em Tempo Real" },
       { property: "og:description", content: "Monitoramento em tempo real dos ramais da rede telefônica municipal." },
     ],
   }),

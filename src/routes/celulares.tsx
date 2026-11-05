@@ -7,9 +7,9 @@ import { criarCelular, editarCelular } from "@/server/mutations";
 export const Route = createFileRoute("/celulares")({
   head: () => ({
     meta: [
-      { title: "Celulares Móveis — SISTEL" },
+      { title: "Celulares" },
       { name: "description", content: "Inventário de aparelhos celulares, IMEI e responsáveis." },
-      { property: "og:title", content: "Celulares Móveis — SISTEL" },
+      { property: "og:title", content: "Celulares" },
       { property: "og:description", content: "Inventário de aparelhos celulares, IMEI e responsáveis." },
     ],
   }),
@@ -23,7 +23,7 @@ function Celulares() {
   const rows = Route.useLoaderData();
   return (
     <InventoryPage
-      title="Celulares Móveis"
+      title="Celulares"
       subtitle="Aparelhos celulares institucionais e seus responsáveis"
       newLabel="Novo Celular"
       modalTitle="Cadastro de Celular"

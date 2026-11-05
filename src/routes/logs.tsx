@@ -6,9 +6,9 @@ import { getLogs } from "@/server/queries";
 export const Route = createFileRoute("/logs")({
   head: () => ({
     meta: [
-      { title: "Logs — SISTEL" },
+      { title: "Logs" },
       { name: "description", content: "Trilha de auditoria das ações realizadas no sistema." },
-      { property: "og:title", content: "Logs — SISTEL" },
+      { property: "og:title", content: "Logs" },
       { property: "og:description", content: "Trilha de auditoria das ações realizadas no sistema." },
     ],
   }),

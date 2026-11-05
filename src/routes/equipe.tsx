@@ -7,9 +7,9 @@ import { criarUsuario, editarUsuario } from "@/server/mutations";
 export const Route = createFileRoute("/equipe")({
   head: () => ({
     meta: [
-      { title: "Equipe e Permissões — SISTEL" },
+      { title: "Equipe e Permissões" },
       { name: "description", content: "Gestão de usuários do sistema e seus perfis de acesso." },
-      { property: "og:title", content: "Equipe e Permissões — SISTEL" },
+      { property: "og:title", content: "Equipe e Permissões" },
       { property: "og:description", content: "Gestão de usuários do sistema e seus perfis de acesso." },
     ],
   }),

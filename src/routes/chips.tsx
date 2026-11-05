@@ -7,9 +7,9 @@ import { criarChip, editarChip } from "@/server/mutations";
 export const Route = createFileRoute("/chips")({
   head: () => ({
     meta: [
-      { title: "Chips — SISTEL" },
+      { title: "Chips" },
       { name: "description", content: "Inventário de chips SIM, ICCID, linhas e operadoras." },
-      { property: "og:title", content: "Chips — SISTEL" },
+      { property: "og:title", content: "Chips" },
       { property: "og:description", content: "Inventário de chips SIM, ICCID, linhas e operadoras." },
     ],
   }),

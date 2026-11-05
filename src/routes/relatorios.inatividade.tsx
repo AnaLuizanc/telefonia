@@ -7,9 +7,9 @@ import { getInatividade } from "@/server/queries";
 export const Route = createFileRoute("/relatorios/inatividade")({
   head: () => ({
     meta: [
-      { title: "Relatório de Inatividade — SISTEL" },
+      { title: "Relatório de Inatividade" },
       { name: "description", content: "Relatório de indisponibilidade prolongada de ramais para glosa de faturas." },
-      { property: "og:title", content: "Relatório de Inatividade — SISTEL" },
+      { property: "og:title", content: "Relatório de Inatividade" },
       { property: "og:description", content: "Relatório de indisponibilidade prolongada de ramais para glosa de faturas." },
     ],
   }),

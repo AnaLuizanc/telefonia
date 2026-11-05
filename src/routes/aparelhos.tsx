@@ -7,9 +7,9 @@ import { criarAparelho, editarAparelho } from "@/server/mutations";
 export const Route = createFileRoute("/aparelhos")({
   head: () => ({
     meta: [
-      { title: "Aparelhos Fixos — SISTEL" },
+      { title: "Aparelhos Fixos" },
       { name: "description", content: "Inventário de telefones IP fixos, com IP, MAC e localização." },
-      { property: "og:title", content: "Aparelhos Fixos — SISTEL" },
+      { property: "og:title", content: "Aparelhos Fixos" },
       { property: "og:description", content: "Inventário de telefones IP fixos, com IP, MAC e localização." },
     ],
   }),

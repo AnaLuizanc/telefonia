@@ -12,9 +12,9 @@ import { criarRamal, editarRamal } from "@/server/mutations";
 export const Route = createFileRoute("/ramais")({
   head: () => ({
     meta: [
-      { title: "Ramais — SISTEL" },
+      { title: "Ramais" },
       { name: "description", content: "Cadastro e vínculo de ramais SIP a aparelhos físicos e setores." },
-      { property: "og:title", content: "Ramais — SISTEL" },
+      { property: "og:title", content: "Ramais" },
       { property: "og:description", content: "Cadastro e vínculo de ramais SIP a aparelhos físicos e setores." },
     ],
   }),

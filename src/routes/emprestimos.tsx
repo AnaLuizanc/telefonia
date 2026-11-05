@@ -13,9 +13,9 @@ import { criarEmprestimo, devolverEmprestimo } from "@/server/mutations";
 export const Route = createFileRoute("/emprestimos")({
   head: () => ({
     meta: [
-      { title: "Empréstimos e Devoluções — SISTEL" },
+      { title: "Empréstimos e Devoluções" },
       { name: "description", content: "Registro de empréstimos de celulares e chips com termo de responsabilidade." },
-      { property: "og:title", content: "Empréstimos e Devoluções — SISTEL" },
+      { property: "og:title", content: "Empréstimos e Devoluções" },
       { property: "og:description", content: "Registro de empréstimos de celulares e chips com termo de responsabilidade." },
     ],
   }),

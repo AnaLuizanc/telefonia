@@ -7,9 +7,9 @@ import { criarFuncionario, editarFuncionario } from "@/server/mutations";
 export const Route = createFileRoute("/funcionarios")({
   head: () => ({
     meta: [
-      { title: "Funcionários — SISTEL" },
+      { title: "Funcionários" },
       { name: "description", content: "Cadastro de funcionários responsáveis por aparelhos e linhas." },
-      { property: "og:title", content: "Funcionários — SISTEL" },
+      { property: "og:title", content: "Funcionários" },
       { property: "og:description", content: "Cadastro de funcionários responsáveis por aparelhos e linhas." },
     ],
   }),

@@ -7,9 +7,9 @@ import { criarFornecedor, editarFornecedor } from "@/server/mutations";
 export const Route = createFileRoute("/fornecedores")({
   head: () => ({
     meta: [
-      { title: "Fornecedores — SISTEL" },
+      { title: "Fornecedores" },
       { name: "description", content: "Cadastro de fornecedores e operadoras de telefonia." },
-      { property: "og:title", content: "Fornecedores — SISTEL" },
+      { property: "og:title", content: "Fornecedores" },
       { property: "og:description", content: "Cadastro de fornecedores e operadoras de telefonia." },
     ],
   }),
