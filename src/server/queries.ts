@@ -497,3 +497,23 @@ export const buscarServidor = createServerFn({ method: "POST" })
       pendencia: itens.length ? itens.join(", ") : null,
     };
   });
+
+export const getDotacoes = createServerFn({ method: "GET" }).handler(async () => {
+  const { db, s } = await ctx();
+  const rows = await db
+    .select({
+      d: s.dotacao,
+      ramais: s.sql<number>`count(${s.ramal.id})::int`,
+    })
+    .from(s.dotacao)
+    .leftJoin(s.ramal, s.eq(s.ramal.dotacaoId, s.dotacao.id))
+    .groupBy(s.dotacao.id)
+    .orderBy(s.dotacao.nome);
+  return rows.map(({ d, ramais }) => ({
+    id: d.id,
+    nome: d.nome,
+    finalidade: d.finalidade ?? "—",
+    secretaria: d.secretariaResponsavel,
+    ramais: Number(ramais),
+  }));
+});

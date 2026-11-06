@@ -798,3 +798,53 @@ export const devolverEmprestimo = createServerFn({ method: "POST" })
 
     return updated;
   });
+
+export const criarDotacao = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      nome: z.string().trim().min(1, "Código da dotação é obrigatório"),
+      finalidade: z.string().optional(),
+      secretariaResponsavel: z.string().trim().min(1, "Secretaria responsável é obrigatória"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const existente = await db.query.dotacao.findFirst({ where: s.eq(s.dotacao.nome, data.nome) });
+    if (existente) throw new Error("Já existe uma dotação com este código");
+    const [inserted] = await db
+      .insert(s.dotacao)
+      .values({
+        nome: data.nome,
+        finalidade: data.finalidade || null,
+        secretariaResponsavel: data.secretariaResponsavel,
+      })
+      .returning();
+    return inserted;
+  });
+
+export const editarDotacao = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number(),
+      nome: z.string().trim().min(1, "Código da dotação é obrigatório"),
+      finalidade: z.string().optional(),
+      secretariaResponsavel: z.string().trim().min(1, "Secretaria responsável é obrigatória"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+    const duplicada = await db.query.dotacao.findFirst({
+      where: s.and(s.eq(s.dotacao.nome, data.nome), s.ne(s.dotacao.id, data.id)),
+    });
+    if (duplicada) throw new Error("Já existe uma dotação com este código");
+    const [updated] = await db
+      .update(s.dotacao)
+      .set({
+        nome: data.nome,
+        finalidade: data.finalidade || null,
+        secretariaResponsavel: data.secretariaResponsavel,
+      })
+      .where(s.eq(s.dotacao.id, data.id))
+      .returning();
+    return updated;
+  });

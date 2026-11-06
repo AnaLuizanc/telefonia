@@ -2,11 +2,11 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
   Activity, Building2, Users, Phone, Smartphone, CreditCard, Hash, ArrowLeftRight,
-  FileText, FileWarning, ClipboardList, ShieldCheck, ScrollText, Menu, X, Radio, Globe, ChevronDown,
+  FileText, FileWarning, ClipboardList, ShieldCheck, ScrollText, Menu, X, Radio, Globe, ChevronDown, Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Item = { label: string; icon: typeof Activity; to?: "/" | "/ramais" | "/emprestimos" | "/relatorios/inatividade" | "/fornecedores" | "/funcionarios" | "/aparelhos" | "/celulares" | "/chips" | "/contratos" | "/relatorios/inventario" | "/equipe" | "/logs" };
+type Item = { label: string; icon: typeof Activity; to?: "/" | "/ramais" | "/emprestimos" | "/relatorios/inatividade" | "/fornecedores" | "/funcionarios" | "/aparelhos" | "/celulares" | "/chips" | "/contratos" | "/dotacoes" | "/relatorios/inventario" | "/equipe" | "/logs" };
 const nav: { group: string; items: Item[] }[] = [
   { group: "Monitoramento", items: [{ label: "Painel em Tempo Real", icon: Activity, to: "/" }] },
   {
@@ -18,6 +18,7 @@ const nav: { group: string; items: Item[] }[] = [
       { label: "Celulares", icon: Smartphone, to: "/celulares" },
       { label: "Chips", icon: CreditCard, to: "/chips" },
       { label: "Ramais", icon: Hash, to: "/ramais" },
+      { label: "Dotações", icon: Wallet, to: "/dotacoes" },
     ],
   },
   { group: "Logística", items: [{ label: "Empréstimos e Devoluções", icon: ArrowLeftRight, to: "/emprestimos" }] },

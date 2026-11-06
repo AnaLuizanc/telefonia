@@ -15,6 +15,7 @@ import { Route as CelularesRouteImport } from './routes/celulares'
 import { Route as ChipsRouteImport } from './routes/chips'
 import { Route as ConsultaRouteImport } from './routes/consulta'
 import { Route as ContratosRouteImport } from './routes/contratos'
+import { Route as DotacoesRouteImport } from './routes/dotacoes'
 import { Route as EmprestimosRouteImport } from './routes/emprestimos'
 import { Route as EquipeRouteImport } from './routes/equipe'
 import { Route as FornecedoresRouteImport } from './routes/fornecedores'
@@ -52,6 +53,11 @@ const ConsultaRoute = ConsultaRouteImport.update({
 const ContratosRoute = ContratosRouteImport.update({
   id: '/contratos',
   path: '/contratos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotacoesRoute = DotacoesRouteImport.update({
+  id: '/dotacoes',
+  path: '/dotacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmprestimosRoute = EmprestimosRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
   '/contratos': typeof ContratosRoute
+  '/dotacoes': typeof DotacoesRoute
   '/emprestimos': typeof EmprestimosRoute
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
   '/contratos': typeof ContratosRoute
+  '/dotacoes': typeof DotacoesRoute
   '/emprestimos': typeof EmprestimosRoute
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/chips': typeof ChipsRoute
   '/consulta': typeof ConsultaRoute
   '/contratos': typeof ContratosRoute
+  '/dotacoes': typeof DotacoesRoute
   '/emprestimos': typeof EmprestimosRoute
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/chips'
     | '/consulta'
     | '/contratos'
+    | '/dotacoes'
     | '/emprestimos'
     | '/equipe'
     | '/fornecedores'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/chips'
     | '/consulta'
     | '/contratos'
+    | '/dotacoes'
     | '/emprestimos'
     | '/equipe'
     | '/fornecedores'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/chips'
     | '/consulta'
     | '/contratos'
+    | '/dotacoes'
     | '/emprestimos'
     | '/equipe'
     | '/fornecedores'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   ChipsRoute: typeof ChipsRoute
   ConsultaRoute: typeof ConsultaRoute
   ContratosRoute: typeof ContratosRoute
+  DotacoesRoute: typeof DotacoesRoute
   EmprestimosRoute: typeof EmprestimosRoute
   EquipeRoute: typeof EquipeRoute
   FornecedoresRoute: typeof FornecedoresRoute
@@ -254,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/contratos'
       fullPath: '/contratos'
       preLoaderRoute: typeof ContratosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dotacoes': {
+      id: '/dotacoes'
+      path: '/dotacoes'
+      fullPath: '/dotacoes'
+      preLoaderRoute: typeof DotacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/emprestimos': {
@@ -322,6 +342,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChipsRoute: ChipsRoute,
   ConsultaRoute: ConsultaRoute,
   ContratosRoute: ContratosRoute,
+  DotacoesRoute: DotacoesRoute,
   EmprestimosRoute: EmprestimosRoute,
   EquipeRoute: EquipeRoute,
   FornecedoresRoute: FornecedoresRoute,
