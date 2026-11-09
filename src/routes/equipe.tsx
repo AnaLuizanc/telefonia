@@ -3,13 +3,14 @@ import { InventoryPage } from "@/components/sistel/InventoryPage";
 import { Pill } from "@/components/sistel/ui";
 import { getEquipe } from "@/server/queries";
 import { criarUsuario, editarUsuario } from "@/server/mutations";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
     meta: [
-      { title: "Equipe e Permissões" },
+      { title: "Gestão da Equipe" },
       { name: "description", content: "Gestão de usuários do sistema e seus perfis de acesso." },
-      { property: "og:title", content: "Equipe e Permissões" },
+      { property: "og:title", content: "Gestão da Equipe" },
       { property: "og:description", content: "Gestão de usuários do sistema e seus perfis de acesso." },
     ],
   }),
@@ -21,11 +22,18 @@ const tone = { Administrador: "danger", Gestor: "info", Operador: "success" } as
 
 function Equipe() {
   const { rows, funcionarios } = Route.useLoaderData();
+  const { usuario } = useAuth();
+  const isAdmin = usuario.perfil === "Administrador";
+
   return (
     <InventoryPage
-      title="Equipe e Permissões"
-      subtitle="Usuários do sistema e perfis de acesso"
-      newLabel="Novo Usuário"
+      title="Gestão da Equipe"
+      subtitle={
+        isAdmin
+          ? "Usuários do sistema e perfis de acesso"
+          : `Usuários do sistema (Somente leitura · Perfil ${usuario.perfil})`
+      }
+      newLabel={isAdmin ? "Novo Usuário" : undefined}
       modalTitle="Cadastro de Usuário"
       searchPlaceholder="Buscar por nome ou e-mail..."
       rows={rows}
