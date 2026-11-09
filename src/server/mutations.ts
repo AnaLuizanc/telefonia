@@ -778,6 +778,128 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
     return inserted;
   });
 
+export const editarEmprestimo = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      id: z.number({ required_error: "ID do empréstimo é obrigatório" }),
+      funcionarioId: z.number({ required_error: "Funcionário é obrigatório" }),
+      celularImei: z.string().optional(),
+      chipNumero: z.string().optional(),
+      dataEntrega: z.string().min(1, "Data de entrega é obrigatória"),
+      dataDevolucaoPrevista: z.string().optional(),
+      conservacaoEntrega: z.string().optional(),
+      termoResponsabilidadePdf: z.string().optional(),
+      observacoes: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { db, s } = await ctx();
+
+    if (!data.celularImei && !data.chipNumero)
+      throw new Error("Selecione ao menos um celular ou chip para o empréstimo.");
+
+    const emp = await db.query.emprestimo.findFirst({
+      where: s.eq(s.emprestimo.id, data.id),
+    });
+    if (!emp) throw new Error("Empréstimo não encontrado.");
+
+    const totalmenteDevolvido =
+      (emp.celularMovelId === null || emp.dataDevolucaoCelular !== null) &&
+      (emp.chipOperadoraId === null || emp.dataDevolucaoChip !== null);
+    if (totalmenteDevolvido) {
+      throw new Error("Não é permitido editar um empréstimo que já foi totalmente devolvido.");
+    }
+
+    const func = await db.query.funcionario.findFirst({
+      where: s.eq(s.funcionario.id, data.funcionarioId),
+    });
+    if (!func) throw new Error("Servidor não encontrado.");
+
+    let novoCelId: number | null = null;
+    if (data.celularImei) {
+      const cel = await db.query.celularMovel.findFirst({
+        where: s.eq(s.celularMovel.imei, data.celularImei),
+      });
+      if (!cel) throw new Error("Celular não encontrado.");
+      if (cel.id !== emp.celularMovelId && cel.statusOperacional !== "Disponível") {
+        throw new Error("O celular selecionado não está disponível.");
+      }
+      novoCelId = cel.id;
+    }
+
+    let novoChipId: number | null = null;
+    if (data.chipNumero) {
+      const chip = await db.query.chipOperadora.findFirst({
+        where: s.eq(s.chipOperadora.numero, data.chipNumero),
+      });
+      if (!chip) throw new Error("Chip não encontrado.");
+      if (chip.id !== emp.chipOperadoraId && chip.status !== "Disponível") {
+        throw new Error("O chip selecionado não está disponível.");
+      }
+      novoChipId = chip.id;
+    }
+
+    if (emp.celularMovelId && emp.celularMovelId !== novoCelId && emp.dataDevolucaoCelular === null) {
+      await db
+        .update(s.celularMovel)
+        .set({ statusOperacional: "Disponível" })
+        .where(s.eq(s.celularMovel.id, emp.celularMovelId));
+    }
+    if (novoCelId && novoCelId !== emp.celularMovelId) {
+      await db
+        .update(s.celularMovel)
+        .set({ statusOperacional: "Emprestado" })
+        .where(s.eq(s.celularMovel.id, novoCelId));
+    }
+
+    if (emp.chipOperadoraId && emp.chipOperadoraId !== novoChipId && emp.dataDevolucaoChip === null) {
+      await db
+        .update(s.chipOperadora)
+        .set({ status: "Disponível" })
+        .where(s.eq(s.chipOperadora.id, emp.chipOperadoraId));
+    }
+    if (novoChipId && novoChipId !== emp.chipOperadoraId) {
+      await db
+        .update(s.chipOperadora)
+        .set({ status: "Ativo" })
+        .where(s.eq(s.chipOperadora.id, novoChipId));
+    }
+
+    const pdfNome =
+      data.termoResponsabilidadePdf ||
+      emp.termoResponsabilidadePdf ||
+      `termos/${func.matricula || data.funcionarioId}-${data.dataEntrega}.pdf`;
+
+    const [updated] = await db
+      .update(s.emprestimo)
+      .set({
+        funcionarioId: data.funcionarioId,
+        celularMovelId: novoCelId,
+        chipOperadoraId: novoChipId,
+        dataEntrega: data.dataEntrega,
+        dataDevolucaoPrevista: data.dataDevolucaoPrevista || null,
+        conservacaoEntrega: data.conservacaoEntrega || "Bom",
+        termoResponsabilidadePdf: pdfNome,
+        observacoes: data.observacoes || null,
+      })
+      .where(s.eq(s.emprestimo.id, data.id))
+      .returning();
+
+    const adminUser = await db.query.usuario.findFirst();
+    if (adminUser) {
+      await db.insert(s.logSistema).values({
+        usuarioId: adminUser.id,
+        dataHora: new Date(),
+        origem: "Web",
+        acaoRealizada: "Edição",
+        moduloAfetado: "Empréstimos",
+        detalhes: `Empréstimo #${data.id} atualizado para ${func.nomeCompleto}`,
+      });
+    }
+
+    return updated;
+  });
+
 export const devolverEmprestimo = createServerFn({ method: "POST" })
   .validator(
     z.object({

@@ -452,12 +452,19 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
   const lista = await db
     .select({
       id: s.emprestimo.id,
+      funcionarioId: s.funcionario.id,
       servidor: s.funcionario.nomeCompleto,
       matricula: s.funcionario.matricula,
       imei: s.celularMovel.imei,
+      marca: s.celularMovel.marca,
+      modelo: s.celularMovel.modelo,
       chip: s.chipOperadora.numero,
+      iccid: s.chipOperadora.iccid,
       dataEntrega: s.emprestimo.dataEntrega,
       devolucaoPrevista: s.emprestimo.dataDevolucaoPrevista,
+      conservacaoEntrega: s.emprestimo.conservacaoEntrega,
+      observacoes: s.emprestimo.observacoes,
+      termoResponsabilidadePdf: s.emprestimo.termoResponsabilidadePdf,
       devCelular: s.emprestimo.dataDevolucaoCelular,
       devChip: s.emprestimo.dataDevolucaoChip,
     })
@@ -474,8 +481,18 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
         (e.imei !== null && e.devCelular === null) || (e.chip !== null && e.devChip === null);
       return {
         id: e.id,
+        funcionarioId: e.funcionarioId,
         servidor: e.servidor,
         matricula: e.matricula,
+        celularImei: e.imei,
+        celularLabel: e.imei ? `${e.marca ?? ""} ${e.modelo ?? ""} · IMEI ${e.imei}`.trim() : null,
+        chipNumero: e.chip,
+        chipLabel: e.chip ? `${e.chip} · ICCID ${e.iccid ?? ""}`.trim() : null,
+        dataEntregaRaw: e.dataEntrega,
+        devolucaoPrevistaRaw: e.devolucaoPrevista ?? "",
+        conservacaoEntrega: e.conservacaoEntrega ?? "Bom",
+        observacoes: e.observacoes ?? "",
+        termoPdf: e.termoResponsabilidadePdf,
         itens:
           [e.imei ? `Celular ${e.imei}` : null, e.chip ? `Chip ${e.chip}` : null]
             .filter(Boolean)

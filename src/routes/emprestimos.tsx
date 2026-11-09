@@ -14,6 +14,7 @@ import {
   Undo2,
   CheckCircle2,
   RefreshCw,
+  Pencil,
 } from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
@@ -22,7 +23,7 @@ import { useSave } from "@/lib/use-save";
 import Swal from "sweetalert2";
 import { cn } from "@/lib/utils";
 import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
-import { criarEmprestimo, devolverEmprestimo } from "@/server/mutations";
+import { criarEmprestimo, devolverEmprestimo, editarEmprestimo } from "@/server/mutations";
 
 export const Route = createFileRoute("/emprestimos")({
   head: () => ({
@@ -52,8 +53,10 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 function Emprestimos() {
   const { celulares, chips, emprestimos, servidores } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
   const [devolvendo, setDevolvendo] = useState<(typeof emprestimos)[number] | null>(null);
   const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom", celular: false, chip: false });
+  const [termoPesquisa, setTermoPesquisa] = useState("");
   const hoje = () => new Date().toISOString().split("T")[0] || "";
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
@@ -71,6 +74,67 @@ function Emprestimos() {
     conservacaoEntrega: "Bom",
     observacoes: "",
   });
+
+  const emprestimosFiltrados = emprestimos.filter((e) => {
+    if (!termoPesquisa.trim()) return true;
+    const termo = termoPesquisa.trim().toLowerCase();
+    return (
+      e.servidor.toLowerCase().includes(termo) ||
+      e.matricula.toLowerCase().includes(termo)
+    );
+  });
+
+  const handleNovoEmprestimo = () => {
+    setEditandoId(null);
+    setServidor(null);
+    setBuscou(false);
+    setQ("");
+    setFile(null);
+    setForm({
+      celularImei: "",
+      chipNumero: "",
+      dataEntrega: hoje(),
+      dataDevolucaoPrevista: "",
+      conservacaoEntrega: "Bom",
+      observacoes: "",
+    });
+    setOpen(true);
+  };
+
+  const handleEditar = (e: (typeof emprestimos)[number]) => {
+    if (e.status === "Devolvido") {
+      void Swal.fire({
+        icon: "info",
+        title: "Empréstimo finalizado",
+        text: "Este empréstimo já foi totalmente devolvido e não pode ser editado.",
+        timer: 3500,
+        showConfirmButton: false,
+      });
+      return;
+    }
+    setEditandoId(e.id);
+    const serv = servidores.find((s) => s.id === e.funcionarioId) || {
+      id: e.funcionarioId,
+      nome: e.servidor,
+      matricula: e.matricula,
+      cpf: "—",
+      email: "—",
+      setor: "—",
+      pendencia: null,
+    };
+    setServidor(serv);
+    setBuscou(true);
+    setFile(e.termoPdf ? e.termoPdf.split("/").pop() || e.termoPdf : null);
+    setForm({
+      celularImei: e.celularImei ?? "",
+      chipNumero: e.chipNumero ?? "",
+      dataEntrega: e.dataEntregaRaw ?? hoje(),
+      dataDevolucaoPrevista: e.devolucaoPrevistaRaw ?? "",
+      conservacaoEntrega: e.conservacaoEntrega ?? "Bom",
+      observacoes: e.observacoes ?? "",
+    });
+    setOpen(true);
+  };
 
   const handleBuscar = async () => {
     const termo = q.trim();
@@ -114,7 +178,7 @@ function Emprestimos() {
       void Swal.fire({
         icon: "warning",
         title: "Selecione o servidor",
-        text: "Escolha o servidor municipal que receberá o empréstimo.",
+        text: "Escolha o servidor municipal do empréstimo.",
         timer: 3500,
         showConfirmButton: false,
       });
@@ -133,22 +197,39 @@ function Emprestimos() {
     }
 
     const success = await run(async () => {
-      await criarEmprestimo({
-        data: {
-          funcionarioId: servidor.id,
-          celularImei: form.celularImei || undefined,
-          chipNumero: form.chipNumero || undefined,
-          dataEntrega: form.dataEntrega,
-          dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
-          conservacaoEntrega: form.conservacaoEntrega,
-          termoResponsabilidadePdf: file || undefined,
-          observacoes: form.observacoes || undefined,
-        },
-      });
-    }, "Empréstimo registrado com sucesso!");
+      if (editandoId) {
+        await editarEmprestimo({
+          data: {
+            id: editandoId,
+            funcionarioId: servidor.id,
+            celularImei: form.celularImei || undefined,
+            chipNumero: form.chipNumero || undefined,
+            dataEntrega: form.dataEntrega,
+            dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
+            conservacaoEntrega: form.conservacaoEntrega,
+            termoResponsabilidadePdf: file || undefined,
+            observacoes: form.observacoes || undefined,
+          },
+        });
+      } else {
+        await criarEmprestimo({
+          data: {
+            funcionarioId: servidor.id,
+            celularImei: form.celularImei || undefined,
+            chipNumero: form.chipNumero || undefined,
+            dataEntrega: form.dataEntrega,
+            dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
+            conservacaoEntrega: form.conservacaoEntrega,
+            termoResponsabilidadePdf: file || undefined,
+            observacoes: form.observacoes || undefined,
+          },
+        });
+      }
+    }, editandoId ? "Empréstimo atualizado com sucesso!" : "Empréstimo registrado com sucesso!");
 
     if (success) {
       setOpen(false);
+      setEditandoId(null);
       setServidor(null);
       setBuscou(false);
       setQ("");
@@ -181,20 +262,85 @@ function Emprestimos() {
     if (success) setDevolvendo(null);
   };
 
+  // Garante que o celular atual do empréstimo em edição apareça nas opções
+  const celularesOpcoes = [...celulares];
+  if (
+    editandoId &&
+    form.celularImei &&
+    !celularesOpcoes.some((c) => (typeof c === "string" ? c : c.value) === form.celularImei)
+  ) {
+    const empAtual = emprestimos.find((e) => e.id === editandoId);
+    celularesOpcoes.unshift({
+      value: form.celularImei,
+      label: empAtual?.celularLabel || `Celular atual · IMEI ${form.celularImei}`,
+    });
+  }
+
+  // Garante que o chip atual do empréstimo em edição apareça nas opções
+  const chipsOpcoes = [...chips];
+  if (
+    editandoId &&
+    form.chipNumero &&
+    !chipsOpcoes.some((c) => (typeof c === "string" ? c : c.value) === form.chipNumero)
+  ) {
+    const empAtual = emprestimos.find((e) => e.id === editandoId);
+    chipsOpcoes.unshift({
+      value: form.chipNumero,
+      label: empAtual?.chipLabel || `Chip atual · ${form.chipNumero}`,
+    });
+  }
+
   return (
     <AppShell>
-      <LoadingOverlay show={saving} label={devolvendo ? "Registrando devolução..." : "Registrando empréstimo..."} />
+      <LoadingOverlay
+        show={saving}
+        label={
+          devolvendo
+            ? "Registrando devolução..."
+            : editandoId
+              ? "Salvando alterações..."
+              : "Registrando empréstimo..."
+        }
+      />
       <PageHeader
         title="Empréstimos e Devoluções"
         subtitle="Cessão de celular móvel e/ou chip a servidor municipal"
-        actions={emprestimos.length > 0 ? <Btn onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn> : undefined}
+        actions={emprestimos.length > 0 ? <Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn> : undefined}
       />
 
       <div className="card-surface overflow-hidden">
+        {emprestimos.length > 0 && (
+          <div className="border-b p-4">
+            <div className="relative max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                className="field pl-9"
+                placeholder="Buscar por servidor ou matrícula..."
+                value={termoPesquisa}
+                onChange={(e) => setTermoPesquisa(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+
         {emprestimos.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
             <p className="text-sm text-muted-foreground">Nenhum empréstimo registrado.</p>
-            <Btn onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>
+            <Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>
+          </div>
+        ) : emprestimosFiltrados.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+            <p className="text-sm font-medium text-navy">Nenhum empréstimo encontrado</p>
+            <p className="text-xs text-muted-foreground">
+              Não encontramos nenhum registro para o termo "{termoPesquisa}".
+            </p>
+            <button
+              type="button"
+              onClick={() => setTermoPesquisa("")}
+              className="mt-2 text-xs text-primary underline hover:text-primary/80"
+            >
+              Limpar pesquisa
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -211,7 +357,7 @@ function Emprestimos() {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {emprestimos.map((e) => (
+                {emprestimosFiltrados.map((e) => (
                   <tr key={e.id} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
                     <Td className="font-medium">{e.servidor}</Td>
                     <Td className="font-mono text-xs">{e.matricula}</Td>
@@ -220,20 +366,30 @@ function Emprestimos() {
                     <Td>{e.previsto}</Td>
                     <Td className="text-center"><Pill tone={e.status === "Em uso" ? "warning" : "success"}>{e.status}</Pill></Td>
                     <Td className="text-center">
-                      {e.status !== "Devolvido" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDevolvendo(e);
-                            setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom", celular: !!e.celularPendente, chip: !!e.chipPendente });
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
-                          title="Registrar devolução"
-                        >
-                          <Undo2 className="h-4 w-4" /> Devolver
-                        </button>
-                      ) : (
+                      {e.status === "Devolvido" ? (
                         <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleEditar(e)}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-muted"
+                            title="Editar empréstimo"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" /> Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDevolvendo(e);
+                              setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom", celular: !!e.celularPendente, chip: !!e.chipPendente });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
+                            title="Registrar devolução"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" /> Devolver
+                          </button>
+                        </div>
                       )}
                     </Td>
                   </tr>
@@ -311,8 +467,19 @@ function Emprestimos() {
           <div className="fixed inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
           <div className="relative mx-auto my-4 w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-navy">Registro de Empréstimo</h2>
-              <button type="button" disabled={saving} onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar">
+              <h2 className="text-lg font-semibold text-navy">
+                {editandoId ? "Editar Registro de Empréstimo" : "Registro de Empréstimo"}
+              </h2>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setOpen(false);
+                  setEditandoId(null);
+                }}
+                className="rounded p-1 hover:bg-muted"
+                aria-label="Fechar"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -437,7 +604,7 @@ function Emprestimos() {
                           </div>
                           <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/90">
                             Este servidor possui itens pendentes ({servidor.pendencia}).
-                            O empréstimo está liberado para registro, mas lembre-se de orientar o servidor sobre a regularização dos itens em aberto.
+                            O empréstimo pode ser salvo normalmente, mas lembre-se de orientar o servidor sobre a regularização dos itens em aberto.
                           </p>
                         </div>
                       </div>
@@ -453,7 +620,7 @@ function Emprestimos() {
               <Section n={2} title="Seleção do Kit">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <Label>Celular Móvel Disponível</Label>
+                    <Label>Celular Móvel</Label>
                     <div className="relative">
                       <Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <select
@@ -462,19 +629,19 @@ function Emprestimos() {
                         onChange={(e) => setForm({ ...form, celularImei: e.target.value })}
                       >
                         <option value="">(Nenhum celular selecionado)</option>
-                        {celulares.map((o) => (
+                        {celularesOpcoes.map((o) => (
                           <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
                             {typeof o === "string" ? o : o.label}
                           </option>
                         ))}
                       </select>
                     </div>
-                    {celulares.length === 0 && (
-                      <p className="mt-1 text-xs text-muted-foreground">Nenhum celular com status "Disponível" em estoque.</p>
+                    {celularesOpcoes.length === 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">Nenhum celular disponível no momento.</p>
                     )}
                   </div>
                   <div>
-                    <Label>Chip de Operadora Disponível</Label>
+                    <Label>Chip de Operadora</Label>
                     <div className="relative">
                       <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <select
@@ -483,15 +650,15 @@ function Emprestimos() {
                         onChange={(e) => setForm({ ...form, chipNumero: e.target.value })}
                       >
                         <option value="">(Nenhum chip selecionado)</option>
-                        {chips.map((o) => (
+                        {chipsOpcoes.map((o) => (
                           <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
                             {typeof o === "string" ? o : o.label}
                           </option>
                         ))}
                       </select>
                     </div>
-                    {chips.length === 0 && (
-                      <p className="mt-1 text-xs text-muted-foreground">Nenhum chip com status "Disponível" em estoque.</p>
+                    {chipsOpcoes.length === 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">Nenhum chip disponível no momento.</p>
                     )}
                   </div>
                 </div>
@@ -605,14 +772,22 @@ function Emprestimos() {
               </Section>
 
               <div className="flex justify-end gap-2 border-t pt-4">
-                <Btn type="button" variant="outline" disabled={saving} onClick={() => setOpen(false)}>
+                <Btn
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => {
+                    setOpen(false);
+                    setEditandoId(null);
+                  }}
+                >
                   Cancelar
                 </Btn>
                 <Btn
                   type="submit"
                   disabled={saving || !servidor || (!form.celularImei && !form.chipNumero)}
                 >
-                  Registrar Empréstimo
+                  {editandoId ? "Salvar Alterações" : "Registrar Empréstimo"}
                 </Btn>
               </div>
             </form>
