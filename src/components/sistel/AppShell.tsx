@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 type Item = { label: string; icon: typeof Activity; to?: "/" | "/ramais" | "/emprestimos" | "/relatorios/inatividade" | "/fornecedores" | "/funcionarios" | "/aparelhos" | "/celulares" | "/chips" | "/contratos" | "/dotacoes" | "/relatorios/inventario" | "/equipe" | "/logs" };
 const nav: { group: string; items: Item[] }[] = [
-  { group: "Monitoramento", items: [{ label: "Painel em Tempo Real", icon: Activity, to: "/" }] },
+  { group: "Monitoramento", items: [{ label: "Painel de Monitoramento", icon: Activity, to: "/" }] },
   {
     group: "Inventário",
     items: [
