@@ -412,7 +412,7 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
       setor: s.setor.nome,
     })
     .from(s.funcionario)
-    .innerJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
+    .leftJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
     .where(s.eq(s.funcionario.status, "Ativo"))
     .orderBy(s.funcionario.nomeCompleto);
 
@@ -444,7 +444,7 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
       matricula: f.matricula,
       cpf: f.cpf,
       email: f.email ?? "—",
-      setor: f.setor,
+      setor: f.setor ?? "—",
       pendencia: pend.length ? pend.join(", ") : null,
     };
   });
@@ -455,6 +455,9 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
       funcionarioId: s.funcionario.id,
       servidor: s.funcionario.nomeCompleto,
       matricula: s.funcionario.matricula,
+      cpf: s.funcionario.cpf,
+      email: s.funcionario.email,
+      setor: s.setor.nome,
       imei: s.celularMovel.imei,
       marca: s.celularMovel.marca,
       modelo: s.celularMovel.modelo,
@@ -463,6 +466,7 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
       dataEntrega: s.emprestimo.dataEntrega,
       devolucaoPrevista: s.emprestimo.dataDevolucaoPrevista,
       conservacaoEntrega: s.emprestimo.conservacaoEntrega,
+      conservacaoDevolucao: s.emprestimo.conservacaoDevolucao,
       observacoes: s.emprestimo.observacoes,
       termoResponsabilidadePdf: s.emprestimo.termoResponsabilidadePdf,
       devCelular: s.emprestimo.dataDevolucaoCelular,
@@ -470,6 +474,7 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
     })
     .from(s.emprestimo)
     .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.emprestimo.funcionarioId))
+    .leftJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
     .leftJoin(s.celularMovel, s.eq(s.celularMovel.id, s.emprestimo.celularMovelId))
     .leftJoin(s.chipOperadora, s.eq(s.chipOperadora.id, s.emprestimo.chipOperadoraId))
     .orderBy(s.emprestimo.id);
@@ -484,13 +489,20 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
         funcionarioId: e.funcionarioId,
         servidor: e.servidor,
         matricula: e.matricula,
+        cpf: e.cpf,
+        email: e.email ?? "—",
+        setor: e.setor ?? "—",
         celularImei: e.imei,
+        celularMarca: e.marca,
+        celularModelo: e.modelo,
         celularLabel: e.imei ? `${e.marca ?? ""} ${e.modelo ?? ""} · IMEI ${e.imei}`.trim() : null,
         chipNumero: e.chip,
+        chipIccid: e.iccid,
         chipLabel: e.chip ? `${e.chip} · ICCID ${e.iccid ?? ""}`.trim() : null,
         dataEntregaRaw: e.dataEntrega,
         devolucaoPrevistaRaw: e.devolucaoPrevista ?? "",
         conservacaoEntrega: e.conservacaoEntrega ?? "Bom",
+        conservacaoDevolucao: e.conservacaoDevolucao ?? "—",
         observacoes: e.observacoes ?? "",
         termoPdf: e.termoResponsabilidadePdf,
         itens:
@@ -501,6 +513,8 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
         chipPendente: e.chip !== null && e.devChip === null ? e.chip : null,
         entrega: fmtDate(e.dataEntrega),
         previsto: e.devolucaoPrevista ? fmtDate(e.devolucaoPrevista) : "—",
+        devCelularFormatada: e.devCelular ? fmtDate(e.devCelular) : null,
+        devChipFormatada: e.devChip ? fmtDate(e.devChip) : null,
         status: pendente
           ? e.devCelular !== null || e.devChip !== null
             ? "Devolução parcial"
