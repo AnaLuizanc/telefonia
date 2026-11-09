@@ -401,6 +401,54 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
     .select()
     .from(s.chipOperadora)
     .where(s.eq(s.chipOperadora.status, "Disponível"));
+
+  const funcionariosRows = await db
+    .select({
+      id: s.funcionario.id,
+      nome: s.funcionario.nomeCompleto,
+      matricula: s.funcionario.matricula,
+      cpf: s.funcionario.cpf,
+      email: s.funcionario.email,
+      setor: s.setor.nome,
+    })
+    .from(s.funcionario)
+    .innerJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
+    .where(s.eq(s.funcionario.status, "Ativo"))
+    .orderBy(s.funcionario.nomeCompleto);
+
+  const emprestimosEmAberto = await db
+    .select({
+      funcionarioId: s.emprestimo.funcionarioId,
+      imei: s.celularMovel.imei,
+      numero: s.chipOperadora.numero,
+      devCelular: s.emprestimo.dataDevolucaoCelular,
+      devChip: s.emprestimo.dataDevolucaoChip,
+    })
+    .from(s.emprestimo)
+    .leftJoin(s.celularMovel, s.eq(s.celularMovel.id, s.emprestimo.celularMovelId))
+    .leftJoin(s.chipOperadora, s.eq(s.chipOperadora.id, s.emprestimo.chipOperadoraId));
+
+  const pendenciasMap = new Map<number, string[]>();
+  for (const emp of emprestimosEmAberto) {
+    const list = pendenciasMap.get(emp.funcionarioId) ?? [];
+    if (emp.imei && !emp.devCelular) list.push(`Celular IMEI ${emp.imei}`);
+    if (emp.numero && !emp.devChip) list.push(`Chip ${emp.numero}`);
+    if (list.length > 0) pendenciasMap.set(emp.funcionarioId, list);
+  }
+
+  const servidores = funcionariosRows.map((f) => {
+    const pend = pendenciasMap.get(f.id) ?? [];
+    return {
+      id: f.id,
+      nome: f.nome,
+      matricula: f.matricula,
+      cpf: f.cpf,
+      email: f.email ?? "—",
+      setor: f.setor,
+      pendencia: pend.length ? pend.join(", ") : null,
+    };
+  });
+
   const lista = await db
     .select({
       id: s.emprestimo.id,
@@ -418,7 +466,9 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
     .leftJoin(s.celularMovel, s.eq(s.celularMovel.id, s.emprestimo.celularMovelId))
     .leftJoin(s.chipOperadora, s.eq(s.chipOperadora.id, s.emprestimo.chipOperadoraId))
     .orderBy(s.emprestimo.id);
+
   return {
+    servidores,
     emprestimos: lista.map((e) => {
       const pendente =
         (e.imei !== null && e.devCelular === null) || (e.chip !== null && e.devChip === null);
@@ -432,8 +482,8 @@ export const getEmprestimoOpcoes = createServerFn({ method: "GET" }).handler(asy
             .join(" + ") || "—",
         celularPendente: e.imei !== null && e.devCelular === null ? e.imei : null,
         chipPendente: e.chip !== null && e.devChip === null ? e.chip : null,
-        entrega: e.dataEntrega,
-        previsto: e.devolucaoPrevista ?? "—",
+        entrega: fmtDate(e.dataEntrega),
+        previsto: e.devolucaoPrevista ? fmtDate(e.devolucaoPrevista) : "—",
         status: pendente
           ? e.devCelular !== null || e.devChip !== null
             ? "Devolução parcial"
@@ -455,11 +505,23 @@ export const buscarServidor = createServerFn({ method: "POST" })
     const { db, s } = await ctx();
     const q = data.q.trim();
     if (!q) return null;
+    // CPF é gravado com máscara; aceita também a digitação só com números.
+    const dig = q.replace(/\D/g, "");
+    const cpfMasked =
+      dig.length === 11 ? `${dig.slice(0, 3)}.${dig.slice(3, 6)}.${dig.slice(6, 9)}-${dig.slice(9)}` : q;
     const found = await db
       .select({ f: s.funcionario, setor: s.setor.nome })
       .from(s.funcionario)
       .innerJoin(s.setor, s.eq(s.setor.id, s.funcionario.setorId))
-      .where(s.or(s.eq(s.funcionario.cpf, q), s.eq(s.funcionario.matricula, q)))
+      .where(
+        s.or(
+          s.ilike(s.funcionario.nomeCompleto, `%${q}%`),
+          s.ilike(s.funcionario.matricula, `%${q}%`),
+          s.eq(s.funcionario.cpf, q),
+          s.eq(s.funcionario.cpf, cpfMasked),
+          s.eq(s.funcionario.matricula, q),
+        ),
+      )
       .limit(1);
     const hit = found[0];
     if (!hit) return null;
@@ -492,6 +554,8 @@ export const buscarServidor = createServerFn({ method: "POST" })
     return {
       id: hit.f.id,
       nome: hit.f.nomeCompleto,
+      matricula: hit.f.matricula,
+      cpf: hit.f.cpf,
       email: hit.f.email ?? "—",
       setor: hit.setor,
       pendencia: itens.length ? itens.join(", ") : null,

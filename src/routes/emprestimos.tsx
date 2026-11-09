@@ -1,11 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Search, Smartphone, CreditCard, UploadCloud, FileCheck2, User, Plus, X, Undo2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Search,
+  Smartphone,
+  CreditCard,
+  UploadCloud,
+  FileCheck2,
+  User,
+  Plus,
+  X,
+  Undo2,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-react";
 import { AppShell } from "@/components/sistel/AppShell";
 import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
+import Swal from "sweetalert2";
 import { cn } from "@/lib/utils";
 import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
 import { criarEmprestimo, devolverEmprestimo } from "@/server/mutations";
@@ -36,14 +50,14 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 }
 
 function Emprestimos() {
-  const { celulares, chips, emprestimos } = Route.useLoaderData();
+  const { celulares, chips, emprestimos, servidores } = Route.useLoaderData();
   const [open, setOpen] = useState(false);
   const [devolvendo, setDevolvendo] = useState<(typeof emprestimos)[number] | null>(null);
   const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom", celular: false, chip: false });
   const hoje = () => new Date().toISOString().split("T")[0] || "";
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
-  const [servidor, setServidor] = useState<Awaited<ReturnType<typeof buscarServidor>>>(null);
+  const [servidor, setServidor] = useState<(typeof servidores)[number] | null>(null);
   const [buscou, setBuscou] = useState(false);
   const [file, setFile] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
@@ -59,15 +73,64 @@ function Emprestimos() {
   });
 
   const handleBuscar = async () => {
-    if (!q.trim()) return;
-    const res = await buscar({ data: { q } });
+    const termo = q.trim();
+    if (!termo) return;
+    const termoLower = termo.toLowerCase();
+    const termoDig = termo.replace(/\D/g, "");
+
+    // Busca rápida nos servidores já carregados
+    const local = servidores.find(
+      (s) =>
+        s.nome.toLowerCase().includes(termoLower) ||
+        s.matricula.toLowerCase().includes(termoLower) ||
+        (termoDig.length >= 3 && s.cpf.replace(/\D/g, "").includes(termoDig)),
+    );
+
+    if (local) {
+      setServidor(local);
+      setBuscou(true);
+      return;
+    }
+
+    const res = await buscar({ data: { q: termo } });
     setServidor(res);
+    setBuscou(true);
+  };
+
+  const handleSelectServidor = (idStr: string) => {
+    if (!idStr) {
+      setServidor(null);
+      setBuscou(false);
+      return;
+    }
+    const found = servidores.find((s) => String(s.id) === idStr) || null;
+    setServidor(found);
     setBuscou(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!servidor || servidor.pendencia) return;
+    if (!servidor) {
+      void Swal.fire({
+        icon: "warning",
+        title: "Selecione o servidor",
+        text: "Escolha o servidor municipal que receberá o empréstimo.",
+        timer: 3500,
+        showConfirmButton: false,
+      });
+      return;
+    }
+
+    if (!form.celularImei && !form.chipNumero) {
+      void Swal.fire({
+        icon: "warning",
+        title: "Selecione ao menos um item",
+        text: "Escolha ao menos um celular móvel ou um chip de operadora para o empréstimo.",
+        timer: 3500,
+        showConfirmButton: false,
+      });
+      return;
+    }
 
     const success = await run(async () => {
       await criarEmprestimo({
@@ -78,6 +141,7 @@ function Emprestimos() {
           dataEntrega: form.dataEntrega,
           dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
           conservacaoEntrega: form.conservacaoEntrega,
+          termoResponsabilidadePdf: file || undefined,
           observacoes: form.observacoes || undefined,
         },
       });
@@ -92,7 +156,7 @@ function Emprestimos() {
       setForm({
         celularImei: "",
         chipNumero: "",
-        dataEntrega: new Date().toISOString().split("T")[0] || "",
+        dataEntrega: hoje(),
         dataDevolucaoPrevista: "",
         conservacaoEntrega: "Bom",
         observacoes: "",
@@ -243,220 +307,317 @@ function Emprestimos() {
       )}
 
       {open && (
-      <div className="fixed inset-0 z-50 overflow-y-auto p-4">
-        <div className="fixed inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
-        <div className="relative mx-auto my-4 w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-navy">Registro de Empréstimo</h2>
-            <button type="button" disabled={saving} onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-      <form onSubmit={handleSubmit} className="grid gap-6">
-        <Section n={1} title="Busca de Servidor">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                className="field pl-9"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="CPF ou Matrícula"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+        <div className="fixed inset-0 z-50 overflow-y-auto p-4">
+          <div className="fixed inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
+          <div className="relative mx-auto my-4 w-full max-w-3xl rounded-lg bg-background p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-navy">Registro de Empréstimo</h2>
+              <button type="button" disabled={saving} onClick={() => setOpen(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="grid gap-6">
+              <Section n={1} title="Servidor Municipal">
+                {!servidor ? (
+                  <div className="grid gap-4">
+                    <div>
+                      <Label required>Selecionar da lista de servidores</Label>
+                      <select
+                        className="field"
+                        value=""
+                        onChange={(e) => handleSelectServidor(e.target.value)}
+                      >
+                        <option value="">Selecione um servidor municipal cadastrado...</option>
+                        {servidores.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nome} · Matrícula {s.matricula} ({s.setor})
+                            {s.pendencia ? ` — [Alerta: pendência de ${s.pendencia}]` : " — [Sem pendências]"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="relative flex items-center py-1">
+                      <div className="flex-grow border-t border-muted" />
+                      <span className="mx-3 flex-shrink text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        ou busque por nome, CPF ou matrícula
+                      </span>
+                      <div className="flex-grow border-t border-muted" />
+                    </div>
+
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          className="field pl-9"
+                          value={q}
+                          onChange={(e) => setQ(e.target.value)}
+                          placeholder="Digite nome, CPF ou matrícula..."
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleBuscar();
+                            }
+                          }}
+                        />
+                      </div>
+                      <Btn type="button" variant="navy" onClick={handleBuscar}>
+                        Buscar servidor
+                      </Btn>
+                    </div>
+
+                    {buscou && !servidor && (
+                      <p className="text-sm text-destructive">
+                        Nenhum servidor encontrado para este termo de busca.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid gap-4">
+                    {/* Dados do Servidor dispostos na VERTICAL */}
+                    <div className="rounded-lg border bg-muted/30 p-5">
+                      <div className="mb-4 flex items-center justify-between border-b pb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                            <User className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              Servidor Selecionado
+                            </span>
+                            <div className="text-base font-bold text-navy">{servidor.nome}</div>
+                          </div>
+                        </div>
+                        <Btn
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setServidor(null);
+                            setBuscou(false);
+                            setQ("");
+                          }}
+                          title="Trocar de servidor"
+                        >
+                          <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Trocar servidor
+                        </Btn>
+                      </div>
+
+                      <div className="flex flex-col divide-y divide-border/60 text-sm">
+                        <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                          <span className="text-xs font-medium text-muted-foreground">Nome Completo</span>
+                          <span className="font-semibold text-navy sm:col-span-2">{servidor.nome}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                          <span className="text-xs font-medium text-muted-foreground">Matrícula</span>
+                          <span className="font-mono font-medium sm:col-span-2">{servidor.matricula}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                          <span className="text-xs font-medium text-muted-foreground">CPF</span>
+                          <span className="font-mono sm:col-span-2">{servidor.cpf}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                          <span className="text-xs font-medium text-muted-foreground">Setor / Secretaria</span>
+                          <span className="font-medium sm:col-span-2">{servidor.setor}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                          <span className="text-xs font-medium text-muted-foreground">E-mail Institucional</span>
+                          <span className="font-mono text-xs text-muted-foreground sm:col-span-2">{servidor.email}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Alerta de Pendência (não bloqueante) */}
+                    {servidor.pendencia ? (
+                      <div className="flex gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
+                        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div className="text-sm">
+                          <div className="font-semibold text-amber-800 dark:text-amber-300">
+                            Aviso: Servidor com Pendência Ativa de Devolução
+                          </div>
+                          <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300/90">
+                            Este servidor possui itens pendentes ({servidor.pendencia}).
+                            O empréstimo está liberado para registro, mas lembre-se de orientar o servidor sobre a regularização dos itens em aberto.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-xs font-medium text-success">
+                        <CheckCircle2 className="h-4 w-4" /> Servidor sem pendências ativas (apto).
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Section>
+
+              <Section n={2} title="Seleção do Kit">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label>Celular Móvel Disponível</Label>
+                    <div className="relative">
+                      <Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <select
+                        className="field pl-9"
+                        value={form.celularImei}
+                        onChange={(e) => setForm({ ...form, celularImei: e.target.value })}
+                      >
+                        <option value="">(Nenhum celular selecionado)</option>
+                        {celulares.map((o) => (
+                          <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
+                            {typeof o === "string" ? o : o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {celulares.length === 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">Nenhum celular com status "Disponível" em estoque.</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label>Chip de Operadora Disponível</Label>
+                    <div className="relative">
+                      <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <select
+                        className="field pl-9"
+                        value={form.chipNumero}
+                        onChange={(e) => setForm({ ...form, chipNumero: e.target.value })}
+                      >
+                        <option value="">(Nenhum chip selecionado)</option>
+                        {chips.map((o) => (
+                          <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
+                            {typeof o === "string" ? o : o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {chips.length === 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">Nenhum chip com status "Disponível" em estoque.</p>
+                    )}
+                  </div>
+                </div>
+                {!form.celularImei && !form.chipNumero && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    * Selecione ao menos um item (celular e/ou chip) para conceder o empréstimo.
+                  </p>
+                )}
+              </Section>
+
+              <Section n={3} title="Prazos e Conservação">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label required>Data de Entrega</Label>
+                    <input
+                      required
+                      type="date"
+                      className="field"
+                      value={form.dataEntrega}
+                      onChange={(e) => setForm({ ...form, dataEntrega: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Devolução Prevista</Label>
+                    <input
+                      type="date"
+                      className="field"
+                      value={form.dataDevolucaoPrevista}
+                      onChange={(e) => setForm({ ...form, dataDevolucaoPrevista: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label required>Conservação na Entrega</Label>
+                    <select
+                      required
+                      className="field"
+                      value={form.conservacaoEntrega}
+                      onChange={(e) => setForm({ ...form, conservacaoEntrega: e.target.value })}
+                    >
+                      <option value="Novo">Novo</option>
+                      <option value="Bom">Bom</option>
+                      <option value="Regular">Regular</option>
+                      <option value="Ruim">Ruim</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>Observações</Label>
+                    <textarea
+                      className="field min-h-20"
+                      rows={3}
+                      value={form.observacoes}
+                      onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section n={4} title="Respaldo Jurídico">
+                <div className="mb-2 flex items-center justify-between">
+                  <Label>Termo de Responsabilidade (PDF)</Label>
+                  <span className="text-xs text-muted-foreground">Opcional caso utilize o termo digital do sistema</span>
+                </div>
+                <label
+                  onDragOver={(e) => {
                     e.preventDefault();
-                    handleBuscar();
-                  }
-                }}
-              />
-            </div>
-            <Btn type="button" variant="navy" onClick={handleBuscar}>
-              Buscar servidor
-            </Btn>
-          </div>
-          {buscou && !servidor && (
-            <p className="mt-4 text-sm text-muted-foreground">Nenhum servidor encontrado para este CPF/matrícula.</p>
-          )}
-          {servidor && (
-            <>
-              <div className="mt-4 flex items-center gap-4 rounded-md border bg-muted/40 p-4">
-                <div className="grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-foreground">
-                  <User className="h-6 w-6" />
-                </div>
-                <div className="grid flex-1 gap-1 text-sm sm:grid-cols-3">
-                  <div>
-                    <div className="text-xs text-muted-foreground">Nome</div>
-                    <div className="font-medium">{servidor.nome}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">E-mail</div>
-                    <div className="font-medium">{servidor.email}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Setor</div>
-                    <div className="font-medium">{servidor.setor}</div>
-                  </div>
-                </div>
-              </div>
-              {servidor.pendencia && (
-                <div className="mt-4 flex gap-3 rounded-md border border-l-4 border-warning border-l-destructive bg-warning/15 p-4">
-                  <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
-                  <div className="text-sm">
-                    <div className="font-semibold text-destructive">Bloqueio Automático</div>
-                    <p className="mt-0.5 text-warning-foreground">
-                      <strong>Atenção:</strong> Este servidor possui pendência de devolução ativa ({servidor.pendencia}).
-                      Regularize a devolução antes de registrar novo empréstimo.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </Section>
-
-        <Section n={2} title="Seleção do Kit">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label>Celular Móvel Disponível</Label>
-              <div className="relative">
-                <Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select
-                  className="field pl-9"
-                  value={form.celularImei}
-                  onChange={(e) => setForm({ ...form, celularImei: e.target.value })}
+                    setDrag(true);
+                  }}
+                  onDragLeave={() => setDrag(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDrag(false);
+                    setFile(e.dataTransfer.files[0]?.name ?? null);
+                  }}
+                  className={cn(
+                    "flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-8 text-center transition-colors",
+                    drag ? "border-primary bg-accent" : "border-input bg-muted/30 hover:bg-muted/60"
+                  )}
                 >
-                  <option value="">Buscar por IMEI ou Modelo...</option>
-                  {celulares.map((o) => (
-                    <option key={typeof o === 'string' ? o : o.value} value={typeof o === 'string' ? o : o.value}>
-                      {typeof o === 'string' ? o : o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div>
-              <Label>Chip de Operadora Disponível</Label>
-              <div className="relative">
-                <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <select
-                  className="field pl-9"
-                  value={form.chipNumero}
-                  onChange={(e) => setForm({ ...form, chipNumero: e.target.value })}
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
+                  />
+                  {file ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <FileCheck2 className="h-10 w-10 text-success" />
+                      <div className="font-medium text-navy">{file}</div>
+                      <div className="text-xs text-muted-foreground">Arquivo pronto · Clique para substituir</div>
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          setFile(null);
+                        }}
+                        className="mt-1 text-xs text-destructive hover:underline"
+                      >
+                        Remover arquivo anexado
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <UploadCloud className="h-9 w-9 text-primary" />
+                      <div className="mt-2 text-sm font-medium">Arraste o PDF assinado aqui ou clique para selecionar</div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        Se não anexar um arquivo físico, o sistema gerará e vinculará o termo digital padronizado automaticamente.
+                      </div>
+                    </>
+                  )}
+                </label>
+              </Section>
+
+              <div className="flex justify-end gap-2 border-t pt-4">
+                <Btn type="button" variant="outline" disabled={saving} onClick={() => setOpen(false)}>
+                  Cancelar
+                </Btn>
+                <Btn
+                  type="submit"
+                  disabled={saving || !servidor || (!form.celularImei && !form.chipNumero)}
                 >
-                  <option value="">Buscar por Número ou ICCID...</option>
-                  {chips.map((o) => (
-                    <option key={typeof o === 'string' ? o : o.value} value={typeof o === 'string' ? o : o.value}>
-                      {typeof o === 'string' ? o : o.label}
-                    </option>
-                  ))}
-                </select>
+                  Registrar Empréstimo
+                </Btn>
               </div>
-            </div>
+            </form>
           </div>
-        </Section>
-
-        <Section n={3} title="Prazos e Conservação">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label required>Data de Entrega</Label>
-              <input
-                required
-                type="date"
-                className="field"
-                value={form.dataEntrega}
-                onChange={(e) => setForm({ ...form, dataEntrega: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Devolução Prevista</Label>
-              <input
-                type="date"
-                className="field"
-                value={form.dataDevolucaoPrevista}
-                onChange={(e) => setForm({ ...form, dataDevolucaoPrevista: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label required>Conservação na Entrega</Label>
-              <select
-                required
-                className="field"
-                value={form.conservacaoEntrega}
-                onChange={(e) => setForm({ ...form, conservacaoEntrega: e.target.value })}
-              >
-                <option value="Novo">Novo</option>
-                <option value="Bom">Bom</option>
-                <option value="Regular">Regular</option>
-                <option value="Ruim">Ruim</option>
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <Label>Observações</Label>
-              <textarea
-                className="field min-h-20"
-                rows={3}
-                value={form.observacoes}
-                onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
-              />
-            </div>
-          </div>
-        </Section>
-
-        <Section n={4} title="Respaldo Jurídico">
-          <Label required>Termo de Responsabilidade Assinado (Memorando PDF)</Label>
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              setFile(e.dataTransfer.files[0]?.name ?? null);
-            }}
-            className={cn(
-              "flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-10 text-center transition-colors",
-              drag ? "border-primary bg-accent" : "border-input bg-muted/30 hover:bg-muted/60"
-            )}
-          >
-            <input
-              type="file"
-              accept="application/pdf"
-              className="hidden"
-              onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
-            />
-            {file ? (
-              <>
-                <FileCheck2 className="h-10 w-10 text-success" />
-                <div className="mt-2 font-medium">{file}</div>
-                <div className="text-xs text-muted-foreground">Clique para substituir</div>
-              </>
-            ) : (
-              <>
-                <UploadCloud className="h-10 w-10 text-primary" />
-                <div className="mt-2 font-medium">Arraste o PDF aqui ou clique para selecionar</div>
-                <div className="text-xs text-muted-foreground">Somente PDF · máx. 10 MB</div>
-              </>
-            )}
-          </label>
-        </Section>
-
-        <div className="flex justify-end gap-2">
-          <Btn type="button" variant="outline" disabled={saving} onClick={() => setServidor(null)}>
-            Limpar
-          </Btn>
-          <Btn
-            type="submit"
-            disabled={saving || !servidor || !!servidor.pendencia}
-            {...(servidor?.pendencia ? { title: "Bloqueado por pendência de devolução" } : {})}
-          >
-            Registrar Empréstimo
-          </Btn>
         </div>
-      </form>
-        </div>
-      </div>
       )}
     </AppShell>
   );

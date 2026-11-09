@@ -695,24 +695,33 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
       dataEntrega: z.string().min(1, "Data de entrega é obrigatória"),
       dataDevolucaoPrevista: z.string().optional(),
       conservacaoEntrega: z.string().optional(),
+      termoResponsabilidadePdf: z.string().optional(),
       observacoes: z.string().optional(),
     }),
   )
   .handler(async ({ data }) => {
     const { db, s } = await ctx();
 
+    if (!data.celularImei && !data.chipNumero)
+      throw new Error("Selecione ao menos um celular ou chip para o empréstimo.");
+
+    const adminUser = await db.query.usuario.findFirst();
+    if (!adminUser) throw new Error("Nenhum usuário gestor cadastrado no sistema.");
+
+    const func = await db.query.funcionario.findFirst({
+      where: s.eq(s.funcionario.id, data.funcionarioId),
+    });
+    if (!func) throw new Error("Servidor não encontrado.");
+
+    // Valida os itens antes de gravar qualquer coisa.
     let celId: number | null = null;
     if (data.celularImei) {
       const cel = await db.query.celularMovel.findFirst({
         where: s.eq(s.celularMovel.imei, data.celularImei),
       });
-      if (cel) {
-        celId = cel.id;
-        await db
-          .update(s.celularMovel)
-          .set({ statusOperacional: "Emprestado" })
-          .where(s.eq(s.celularMovel.id, cel.id));
-      }
+      if (!cel) throw new Error("Celular não encontrado.");
+      if (cel.statusOperacional !== "Disponível") throw new Error("O celular selecionado não está disponível.");
+      celId = cel.id;
     }
 
     let chipId: number | null = null;
@@ -720,17 +729,27 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
       const chip = await db.query.chipOperadora.findFirst({
         where: s.eq(s.chipOperadora.numero, data.chipNumero),
       });
-      if (chip) {
-        chipId = chip.id;
-        await db
-          .update(s.chipOperadora)
-          .set({ status: "Ativo" })
-          .where(s.eq(s.chipOperadora.id, chip.id));
-      }
+      if (!chip) throw new Error("Chip não encontrado.");
+      if (chip.status !== "Disponível") throw new Error("O chip selecionado não está disponível.");
+      chipId = chip.id;
     }
 
-    const adminUser = await db.query.usuario.findFirst();
-    if (!adminUser) throw new Error("Nenhum usuário gestor cadastrado no sistema.");
+    if (celId !== null) {
+      await db
+        .update(s.celularMovel)
+        .set({ statusOperacional: "Emprestado" })
+        .where(s.eq(s.celularMovel.id, celId));
+    }
+    if (chipId !== null) {
+      await db
+        .update(s.chipOperadora)
+        .set({ status: "Ativo" })
+        .where(s.eq(s.chipOperadora.id, chipId));
+    }
+
+    const pdfNome =
+      data.termoResponsabilidadePdf ||
+      `termos/${func.matricula || data.funcionarioId}-${data.dataEntrega}.pdf`;
 
     const [inserted] = await db
       .insert(s.emprestimo)
@@ -742,10 +761,19 @@ export const criarEmprestimo = createServerFn({ method: "POST" })
         dataEntrega: data.dataEntrega,
         dataDevolucaoPrevista: data.dataDevolucaoPrevista || null,
         conservacaoEntrega: data.conservacaoEntrega || "Bom",
-        termoResponsabilidadePdf: `termos/${data.funcionarioId}-${data.dataEntrega}.pdf`,
+        termoResponsabilidadePdf: pdfNome,
         observacoes: data.observacoes || null,
       })
       .returning();
+
+    await db.insert(s.logSistema).values({
+      usuarioId: adminUser.id,
+      dataHora: new Date(),
+      origem: "Web",
+      acaoRealizada: "Criação",
+      moduloAfetado: "Empréstimos",
+      detalhes: `Empréstimo #${inserted.id} concedido a ${func.nomeCompleto}`,
+    });
 
     return inserted;
   });
