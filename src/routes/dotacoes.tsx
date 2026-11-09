@@ -30,11 +30,11 @@ function Dotacoes() {
       rowKey={(r) => String(r.id)}
       searchText={(r) => `${r.nome} ${r.finalidade} ${r.secretaria}`}
       columns={[
-        { header: "Código", className: "font-mono font-semibold", render: (r) => r.nome },
         { header: "Finalidade", render: (r) => r.finalidade },
         { header: "Secretaria Responsável", render: (r) => <span className="font-medium">{r.secretaria}</span> },
         {
           header: "Ramais vinculados",
+          className: "text-center",
           render: (r) => <Pill tone={r.ramais > 0 ? "success" : "neutral"}>{r.ramais}</Pill>,
         },
       ]}
