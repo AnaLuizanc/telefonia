@@ -348,30 +348,76 @@ export const getInatividade = createServerFn({ method: "GET" }).handler(async ()
 
 export const getInventario = createServerFn({ method: "GET" }).handler(async () => {
   const { db, s } = await ctx();
-  const setores = await db.select().from(s.setor).orderBy(s.setor.id);
-  const ramais = await db
-    .select({ setorId: s.ramal.setorId, aparelho: s.ramal.aparelhoFixoId })
-    .from(s.ramal);
-  const emp = await db
-    .select({
-      setorId: s.funcionario.setorId,
-      celular: s.emprestimo.celularMovelId,
-      chip: s.emprestimo.chipOperadoraId,
-      devCel: s.emprestimo.dataDevolucaoCelular,
-      devChip: s.emprestimo.dataDevolucaoChip,
-    })
-    .from(s.emprestimo)
-    .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.emprestimo.funcionarioId));
-  return setores
+
+  const [aparelhosFixos, celularesMoveis, chipsOperadora, setores, ramais, emp] = await Promise.all([
+    db.select().from(s.aparelhoFixo),
+    db.select().from(s.celularMovel),
+    db.select().from(s.chipOperadora),
+    db.select().from(s.setor).orderBy(s.setor.id),
+    db.select({ setorId: s.ramal.setorId, aparelho: s.ramal.aparelhoFixoId }).from(s.ramal),
+    db
+      .select({
+        setorId: s.funcionario.setorId,
+        celular: s.emprestimo.celularMovelId,
+        chip: s.emprestimo.chipOperadoraId,
+        devCel: s.emprestimo.dataDevolucaoCelular,
+        devChip: s.emprestimo.dataDevolucaoChip,
+      })
+      .from(s.emprestimo)
+      .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.emprestimo.funcionarioId)),
+  ]);
+
+  const totalFixos = aparelhosFixos.length;
+  const fixosEmUso = aparelhosFixos.filter((a) => a.statusOperacional === "Em Uso").length;
+  const fixosDisponiveis = aparelhosFixos.filter((a) => a.statusOperacional === "Disponível").length;
+  const fixosOutros = totalFixos - fixosEmUso - fixosDisponiveis;
+
+  const totalCelulares = celularesMoveis.length;
+  const celularesEmprestados = celularesMoveis.filter((c) => c.statusOperacional === "Emprestado").length;
+  const celularesDisponiveis = celularesMoveis.filter((c) => c.statusOperacional === "Disponível").length;
+  const celularesOutros = totalCelulares - celularesEmprestados - celularesDisponiveis;
+
+  const totalChips = chipsOperadora.length;
+  const chipsAtivos = chipsOperadora.filter((c) => c.status === "Ativo").length;
+  const chipsDisponiveis = chipsOperadora.filter((c) => c.status === "Disponível").length;
+  const chipsOutros = totalChips - chipsAtivos - chipsDisponiveis;
+
+  const totalGeral = totalFixos + totalCelulares + totalChips;
+
+  const rows = setores
     .map((st) => ({
       setor: st.nome,
       fixos: ramais.filter((r) => r.setorId === st.id && r.aparelho !== null).length,
-      moveis: emp.filter((e) => e.setorId === st.id && e.celular !== null && e.devCel === null)
-        .length,
+      moveis: emp.filter((e) => e.setorId === st.id && e.celular !== null && e.devCel === null).length,
       chips: emp.filter((e) => e.setorId === st.id && e.chip !== null && e.devChip === null).length,
       ramais: ramais.filter((r) => r.setorId === st.id).length,
     }))
     .filter((r) => r.fixos + r.moveis + r.chips + r.ramais > 0);
+
+  return {
+    cards: {
+      fixos: {
+        total: totalFixos,
+        emUso: fixosEmUso,
+        disponiveis: fixosDisponiveis,
+        outros: fixosOutros,
+      },
+      celulares: {
+        total: totalCelulares,
+        emprestados: celularesEmprestados,
+        disponiveis: celularesDisponiveis,
+        outros: celularesOutros,
+      },
+      chips: {
+        total: totalChips,
+        ativos: chipsAtivos,
+        disponiveis: chipsDisponiveis,
+        outros: chipsOutros,
+      },
+      totalGeral,
+    },
+    rows,
+  };
 });
 
 export const getConsulta = createServerFn({ method: "GET" }).handler(async () => {
