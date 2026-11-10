@@ -71,7 +71,7 @@ function Equipe() {
 
   // Define quais linhas serão exibidas com base na aba ativa e perfil do usuário logado
   const displayedRows = !isAdmin
-    ? rows
+    ? rows.filter((r) => r.perfil !== "Administrador")
     : abaAtiva === "operadores"
       ? operadores
       : abaAtiva === "gestores"
@@ -80,7 +80,7 @@ function Equipe() {
 
   // Botão e títulos dinâmicos por aba
   const newLabel = !isAdmin
-    ? "Novo Usuário"
+    ? "Novo Operador"
     : abaAtiva === "gestores"
       ? "Novo Usuário Gestor"
       : abaAtiva === "operadores"
@@ -88,7 +88,7 @@ function Equipe() {
         : "Novo Usuário";
 
   const modalTitle = !isAdmin
-    ? "Cadastro de Usuário"
+    ? "Cadastro de Operador"
     : abaAtiva === "gestores"
       ? "Cadastro de Usuário Gestor"
       : abaAtiva === "operadores"
