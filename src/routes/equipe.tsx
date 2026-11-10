@@ -4,7 +4,8 @@ import { Pill } from "@/components/sistel/ui";
 import { getEquipe } from "@/server/queries";
 import { criarUsuario, editarUsuario } from "@/server/mutations";
 import { useAuth, MODULOS_OPERADOR, PERMISSOES_PADRAO_OPERADOR } from "@/lib/auth";
-import { Lock, RotateCcw } from "lucide-react";
+import { Lock, RotateCcw, UserX, UserCheck } from "lucide-react";
+import { useSave } from "@/lib/use-save";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -25,6 +26,14 @@ function Equipe() {
   const { rows, funcionarios } = Route.useLoaderData();
   const { usuario, getPermissoesOperador, setPermissoesOperador } = useAuth();
   const isAdmin = usuario.perfil === "Administrador";
+  const { run } = useSave();
+  const alternarStatus = (r: (typeof rows)[number]) =>
+    run(
+      async () => {
+        await editarUsuario({ data: { id: r.id, perfilAcesso: r.perfil, status: r.ativo ? "Inativo" : "Ativo" } as any });
+      },
+      r.ativo ? "Usuário desabilitado." : "Usuário reabilitado.",
+    );
   const operadores = rows.filter((r) => r.perfil === "Operador");
 
   return (
@@ -36,6 +45,23 @@ function Equipe() {
           : "Configure seus operadores e o que cada um pode acessar. O perfil de gestor só é configurado pelo administrador."
       }
       newLabel="Novo Usuário"
+      rowActions={(r) =>
+        (isAdmin || r.perfil === "Operador") && r.matricula !== usuario.matricula ? (
+          <button
+            type="button"
+            onClick={() => alternarStatus(r)}
+            className={`rounded-md border p-2 shadow-sm ${
+              r.ativo
+                ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white"
+                : "border-success/40 bg-success/10 text-success hover:bg-success hover:text-white"
+            }`}
+            aria-label={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
+            title={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
+          >
+            {r.ativo ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+          </button>
+        ) : null
+      }
       canEditRow={(r) => isAdmin || r.perfil === "Operador"}
       modalTitle="Cadastro de Usuário"
       searchPlaceholder="Buscar por nome ou e-mail..."
@@ -52,7 +78,9 @@ function Equipe() {
       fields={[
         { name: "funcionarioNome", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios },
         { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash)." },
-        { name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: isAdmin ? ["Operador", "Gestor", "Administrador"] : ["Operador"] },
+        ...(isAdmin
+          ? [{ name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: ["Operador", "Gestor", "Administrador"] }]
+          : []),
         { name: "status", label: "Status", required: true, options: ["Ativo", "Inativo"] },
       ]}
       mapRowToForm={(r) => ({
@@ -126,7 +154,8 @@ function Equipe() {
           )}
         </div>
       }
-      onSave={(data, isEdit, orig) => {
+      onSave={(formData, isEdit, orig) => {
+        const data = isAdmin ? formData : { ...formData, perfilAcesso: "Operador" };
         if (isEdit && orig) {
           return editarUsuario({ data: { ...data, id: orig.id } as any });
         }

@@ -168,6 +168,8 @@ type Props<T> = {
   canEditRow?: (row: T) => boolean;
   /** Conteúdo extra renderizado abaixo da tabela. */
   footer?: ReactNode;
+  /** Botões extras na coluna de ações de cada linha. */
+  rowActions?: (row: T) => ReactNode;
 };
 
 export function InventoryPage<T>({
@@ -185,6 +187,7 @@ export function InventoryPage<T>({
   mapRowToForm,
   canEditRow,
   footer,
+  rowActions,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
@@ -292,6 +295,7 @@ export function InventoryPage<T>({
                       >
                         <Eye className="h-4 w-4" />
                       </button>
+                      {rowActions?.(r)}
                       {editable && (!canEditRow || canEditRow(r)) && (
                         <button
                           onClick={() => handleEdit(r)}
