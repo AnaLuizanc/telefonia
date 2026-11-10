@@ -21,6 +21,7 @@ export type ModuloKey =
 /** Módulos que o gestor pode liberar/bloquear para cada operador. */
 export const MODULOS_OPERADOR: { key: ModuloKey; label: string }[] = [
   { key: "fornecedores", label: "Fornecedores" },
+  { key: "funcionarios", label: "Funcionários" },
   { key: "aparelhos", label: "Aparelhos Fixos" },
   { key: "celulares", label: "Celulares" },
   { key: "chips", label: "Chips" },
@@ -38,7 +39,6 @@ export const MODULOS_GESTOR: ModuloKey[] = ["monitoramento", "relatorios", "cont
 const TODOS_MODULOS: ModuloKey[] = [
   ...PERMISSOES_PADRAO_OPERADOR,
   ...MODULOS_GESTOR,
-  "funcionarios",
   "logs",
 ];
 
@@ -82,7 +82,7 @@ export const USUARIOS_TESTE: UsuarioPersonificado[] = [
     setor: "Administração · TI",
     perfil: "Operador",
     iniciais: "AC",
-    descricao: "Fornecedores, aparelhos fixos, celulares, chips, ramais, dotações e empréstimos (conforme liberado pelo gestor).",
+    descricao: "Fornecedores, funcionários, aparelhos fixos, celulares, chips, ramais, dotações e empréstimos (conforme liberado pelo gestor).",
   },
 ];
 
