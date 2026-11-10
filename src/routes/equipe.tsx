@@ -91,7 +91,7 @@ function Equipe() {
         { header: "Status", render: (r) => <Pill tone={r.ativo ? "success" : "neutral"}>{r.ativo ? "Ativo" : "Inativo"}</Pill> },
       ]}
       fields={[
-        { name: "funcionarioNome", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios },
+        { name: "funcionarioNome", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios, disabledOnEdit: true, editHint: "O servidor vinculado a este usuário não pode ser alterado." },
         { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash).", optionalOnEdit: true, editHint: "Deixe em branco para manter a senha atual." },
         ...(isAdmin
           ? [{ name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: ["Operador", "Gestor", "Administrador"] }]

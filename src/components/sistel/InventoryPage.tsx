@@ -26,6 +26,8 @@ export type Field = {
   optionalOnEdit?: boolean;
   /** Dica exibida no lugar de hint durante a edição. */
   editHint?: string;
+  disabledOnEdit?: boolean;
+  disabled?: boolean;
 };
 
 function MaskedInput({
@@ -74,12 +76,13 @@ function FieldInput({
       <select
         name={f.name}
         required={f.required}
-        className="field"
+        disabled={f.disabled}
+        className={cn("field", f.disabled && "cursor-not-allowed bg-muted opacity-70")}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">Selecione...</option>
-        {f.options.map((o) => (
+        {(value && !f.options.includes(value) ? [value, ...f.options] : f.options).map((o) => (
           <option key={o} value={o}>
             {o}
           </option>
@@ -351,7 +354,7 @@ export function InventoryPage<T>({
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
               {fields.map((fo) => {
-                const f = isEdit && fo.optionalOnEdit ? { ...fo, required: false, hint: fo.editHint ?? fo.hint } : fo;
+                const f = isEdit ? { ...fo, required: fo.optionalOnEdit ? false : fo.required, disabled: fo.disabledOnEdit ? true : fo.disabled, hint: (fo.disabledOnEdit || fo.optionalOnEdit) ? (fo.editHint ?? fo.hint) : fo.hint } : fo;
                 return (
                 <div key={f.name} className={f.full ? "col-span-full" : undefined}>
                   <Label required={f.required}>{f.label}</Label>

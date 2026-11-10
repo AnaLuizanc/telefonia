@@ -531,6 +531,23 @@ export const criarUsuario = createServerFn({ method: "POST" })
     });
     if (!f) throw new Error("Funcionário não encontrado");
 
+    const usuarioExistente = await db.query.usuario.findFirst({
+      where: s.eq(s.usuario.funcionarioId, f.id),
+    });
+    if (usuarioExistente) {
+      throw new Error(
+        `O servidor "${f.nomeCompleto}" já possui um usuário cadastrado no sistema (Perfil: ${usuarioExistente.perfilAcesso}). Selecione outro servidor.`
+      );
+    }
+
+    try {
+      await db.execute(
+        s.sql`SELECT setval(pg_get_serial_sequence('usuario', 'id'), COALESCE((SELECT MAX(id) FROM usuario), 1));`
+      );
+    } catch {
+      // Ignora caso não suporte setval
+    }
+
     const [inserted] = await db
       .insert(s.usuario)
       .values({

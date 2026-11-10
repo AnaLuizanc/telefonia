@@ -95,12 +95,25 @@ export const getEquipe = createServerFn({ method: "GET" }).handler(async () => {
     .from(s.usuario)
     .innerJoin(s.funcionario, s.eq(s.funcionario.id, s.usuario.funcionarioId))
     .orderBy(s.usuario.id);
-  const funcionarios = await db
-    .select({ nome: s.funcionario.nomeCompleto })
+
+  const usuariosExistentes = await db
+    .select({ funcionarioId: s.usuario.funcionarioId })
+    .from(s.usuario);
+  const idsJaCadastrados = new Set(usuariosExistentes.map((u) => u.funcionarioId));
+
+  const todosFuncionarios = await db
+    .select({ id: s.funcionario.id, nome: s.funcionario.nomeCompleto })
     .from(s.funcionario)
-    .orderBy(s.funcionario.id);
+    .where(s.eq(s.funcionario.status, "Ativo"))
+    .orderBy(s.funcionario.nomeCompleto);
+
+  const funcionariosDisponiveis = todosFuncionarios
+    .filter((f) => !idsJaCadastrados.has(f.id))
+    .map((x) => x.nome);
+
   return {
-    funcionarios: funcionarios.map((x) => x.nome),
+    funcionarios: funcionariosDisponiveis,
+    todosFuncionarios: todosFuncionarios.map((x) => x.nome),
     rows: rows.map(({ u, f }) => ({
       id: u.id,
       nome: f.nomeCompleto,
