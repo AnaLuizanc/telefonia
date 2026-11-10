@@ -6,6 +6,7 @@ import { criarUsuario, editarUsuario } from "@/server/mutations";
 import { useAuth, MODULOS_OPERADOR, PERMISSOES_PADRAO_OPERADOR } from "@/lib/auth";
 import { Lock, RotateCcw, UserX, UserCheck } from "lucide-react";
 import { useSave } from "@/lib/use-save";
+import Swal from "sweetalert2";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -27,13 +28,27 @@ function Equipe() {
   const { usuario, getPermissoesOperador, setPermissoesOperador } = useAuth();
   const isAdmin = usuario.perfil === "Administrador";
   const { run } = useSave();
-  const alternarStatus = (r: (typeof rows)[number]) =>
-    run(
+  const alternarStatus = async (r: (typeof rows)[number]) => {
+    const { isConfirmed } = await Swal.fire({
+      icon: "warning",
+      title: r.ativo ? "Desabilitar usuário?" : "Reabilitar usuário?",
+      text: r.ativo
+        ? `${r.nome} será marcado como Inativo.`
+        : `${r.nome} voltará a ficar Ativo.`,
+      showCancelButton: true,
+      confirmButtonText: r.ativo ? "Sim, desabilitar" : "Sim, reabilitar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: r.ativo ? "#dc2626" : "#16a34a",
+      reverseButtons: true,
+    });
+    if (!isConfirmed) return;
+    await run(
       async () => {
         await editarUsuario({ data: { id: r.id, perfilAcesso: r.perfil, status: r.ativo ? "Inativo" : "Ativo" } as any });
       },
       r.ativo ? "Usuário desabilitado." : "Usuário reabilitado.",
     );
+  };
   const operadores = rows.filter((r) => r.perfil === "Operador");
 
   return (
