@@ -164,6 +164,10 @@ type Props<T> = {
   fields?: Field[];
   onSave?: (data: Record<string, any>, isEdit?: boolean, originalRow?: T) => Promise<unknown>;
   mapRowToForm?: (row: T) => Record<string, any>;
+  /** Define por linha se o botão Editar aparece (padrão: sempre). */
+  canEditRow?: (row: T) => boolean;
+  /** Conteúdo extra renderizado abaixo da tabela. */
+  footer?: ReactNode;
 };
 
 export function InventoryPage<T>({
@@ -179,6 +183,8 @@ export function InventoryPage<T>({
   fields = [],
   onSave,
   mapRowToForm,
+  canEditRow,
+  footer,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
@@ -286,7 +292,7 @@ export function InventoryPage<T>({
                       >
                         <Eye className="h-4 w-4" />
                       </button>
-                      {editable && (
+                      {editable && (!canEditRow || canEditRow(r)) && (
                         <button
                           onClick={() => handleEdit(r)}
                           className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
@@ -307,6 +313,7 @@ export function InventoryPage<T>({
           </table>
         </div>
       </div>
+      {footer}
 
       {editable && open && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">

@@ -25,7 +25,7 @@ import {
   Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth, type PerfilAcesso } from "@/lib/auth";
+import { useAuth, type PerfilAcesso, type ModuloKey } from "@/lib/auth";
 import { toast } from "sonner";
 
 type Item = {
@@ -46,46 +46,40 @@ type Item = {
     | "/relatorios/inventario"
     | "/equipe"
     | "/logs";
-  minRole?: PerfilAcesso;
+  modulo?: ModuloKey;
 };
 
 const nav: { group: string; items: Item[] }[] = [
-  { group: "Monitoramento", items: [{ label: "Painel de Monitoramento", icon: Activity, to: "/" }] },
+  { group: "Monitoramento", items: [{ label: "Painel de Monitoramento", icon: Activity, to: "/", modulo: "monitoramento" }] },
   {
     group: "Inventário",
     items: [
-      { label: "Fornecedores", icon: Building2, to: "/fornecedores" },
-      { label: "Funcionários", icon: Users, to: "/funcionarios" },
-      { label: "Aparelhos Fixos", icon: Phone, to: "/aparelhos" },
-      { label: "Celulares", icon: Smartphone, to: "/celulares" },
-      { label: "Chips", icon: CreditCard, to: "/chips" },
-      { label: "Ramais", icon: Hash, to: "/ramais" },
-      { label: "Dotações", icon: Wallet, to: "/dotacoes" },
+      { label: "Fornecedores", icon: Building2, to: "/fornecedores", modulo: "fornecedores" },
+      { label: "Funcionários", icon: Users, to: "/funcionarios", modulo: "funcionarios" },
+      { label: "Aparelhos Fixos", icon: Phone, to: "/aparelhos", modulo: "aparelhos" },
+      { label: "Celulares", icon: Smartphone, to: "/celulares", modulo: "celulares" },
+      { label: "Chips", icon: CreditCard, to: "/chips", modulo: "chips" },
+      { label: "Ramais", icon: Hash, to: "/ramais", modulo: "ramais" },
+      { label: "Dotações", icon: Wallet, to: "/dotacoes", modulo: "dotacoes" },
     ],
   },
-  { group: "Logística", items: [{ label: "Empréstimos e Devoluções", icon: ArrowLeftRight, to: "/emprestimos" }] },
+  { group: "Logística", items: [{ label: "Empréstimos e Devoluções", icon: ArrowLeftRight, to: "/emprestimos", modulo: "emprestimos" }] },
   {
     group: "Governança",
     items: [
-      { label: "Contratos", icon: FileText, to: "/contratos", minRole: "Gestor" },
-      { label: "Relatórios de Inatividade", icon: FileWarning, to: "/relatorios/inatividade", minRole: "Gestor" },
-      { label: "Relatórios de Inventário", icon: ClipboardList, to: "/relatorios/inventario" },
+      { label: "Contratos", icon: FileText, to: "/contratos", modulo: "contratos" },
+      { label: "Relatórios de Inatividade", icon: FileWarning, to: "/relatorios/inatividade", modulo: "relatorios" },
+      { label: "Relatórios de Inventário", icon: ClipboardList, to: "/relatorios/inventario", modulo: "relatorios" },
     ],
   },
   {
     group: "Administração",
     items: [
-      { label: "Gestão da Equipe", icon: ShieldCheck, to: "/equipe", minRole: "Administrador" },
-      { label: "Logs", icon: ScrollText, to: "/logs", minRole: "Gestor" },
+      { label: "Gestão da Equipe", icon: ShieldCheck, to: "/equipe", modulo: "equipe" },
+      { label: "Logs", icon: ScrollText, to: "/logs", modulo: "logs" },
     ],
   },
 ];
-
-const HIERARQUIA_PERFIL: Record<PerfilAcesso, number> = {
-  Operador: 1,
-  Gestor: 2,
-  Administrador: 3,
-};
 
 const COR_PONTO: Record<PerfilAcesso, string> = {
   Administrador: "bg-rose-500",
@@ -102,7 +96,7 @@ const COR_BADGE: Record<PerfilAcesso, string> = {
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { usuario } = useAuth();
-  const nivelUsuario = HIERARQUIA_PERFIL[usuario.perfil];
+  const { podeAcessar } = useAuth();
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -124,8 +118,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
             {g.items.map((it) => {
               const active = it.to && path === it.to;
-              const nivelMinimo = it.minRole ? HIERARQUIA_PERFIL[it.minRole] : 1;
-              const temAcesso = nivelUsuario >= nivelMinimo;
+              const temAcesso = !it.modulo || podeAcessar(it.modulo);
 
               if (!temAcesso && it.to) {
                 return (
@@ -134,11 +127,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     type="button"
                     onClick={() => {
                       toast.warning(`Acesso Restrito: ${it.label}`, {
-                        description: `Este módulo requer perfil ${it.minRole}. Você está personificando ${usuario.nome} (${usuario.perfil}).`,
+                        description: `Seu perfil não tem este módulo liberado. Você está personificando ${usuario.nome} (${usuario.perfil}).`,
                       });
                     }}
                     className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm text-sidebar-muted opacity-60 transition-colors hover:bg-sidebar-accent/50 hover:opacity-90"
-                    title={`Módulo restrito a ${it.minRole} ou superior (Atual: ${usuario.perfil})`}
+                    title={`Módulo não liberado para o perfil ${usuario.perfil}`}
                   >
                     <div className="flex items-center gap-3">
                       <it.icon className="h-4 w-4 shrink-0" />
@@ -183,10 +176,15 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+const ROTA_MODULO = nav.flatMap((g) => g.items).filter((i) => i.to && i.modulo);
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [menuPersonificacaoAberto, setMenuPersonificacaoAberto] = useState(false);
-  const { usuario, personificar, usuariosDisponiveis } = useAuth();
+  const { usuario, personificar, usuariosDisponiveis, podeAcessar } = useAuth();
+  const pathAtual = useRouterState({ select: (s) => s.location.pathname });
+  const itemAtual = ROTA_MODULO.find((i) => i.to === pathAtual);
+  const bloqueado = !!itemAtual?.modulo && !podeAcessar(itemAtual.modulo);
 
   return (
     <div className="flex min-h-screen w-full">
@@ -358,7 +356,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 lg:p-8">
+          {bloqueado ? (
+            <div className="card-surface mx-auto mt-10 flex max-w-md flex-col items-center gap-3 p-10 text-center">
+              <div className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground">
+                <Lock className="h-6 w-6" />
+              </div>
+              <h2 className="text-lg font-semibold text-navy">Acesso não liberado</h2>
+              <p className="text-sm text-muted-foreground">
+                O módulo "{itemAtual?.label}" não está liberado para o perfil {usuario.perfil}
+                {usuario.perfil === "Operador" ? ". Solicite ao seu gestor." : "."}
+              </p>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );
