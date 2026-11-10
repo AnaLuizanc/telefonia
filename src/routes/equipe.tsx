@@ -13,6 +13,7 @@ import {
   Users,
   ShieldCheck,
   UserCog,
+  ArrowLeftRight,
 } from "lucide-react";
 import { useSave } from "@/lib/use-save";
 import Swal from "sweetalert2";
@@ -63,6 +64,34 @@ function Equipe() {
         });
       },
       r.ativo ? "Usuário desabilitado." : "Usuário reabilitado.",
+    );
+  };
+
+  const alternarPerfil = async (r: (typeof rows)[number]) => {
+    if (r.perfil !== "Gestor" && r.perfil !== "Operador") return;
+    const novoPerfil = r.perfil === "Gestor" ? "Operador" : "Gestor";
+    const { isConfirmed } = await Swal.fire({
+      icon: "question",
+      title: `Mudar perfil para ${novoPerfil}?`,
+      text: `Deseja alterar o perfil de acesso de ${r.nome} de ${r.perfil} para ${novoPerfil}?`,
+      showCancelButton: true,
+      confirmButtonText: `Sim, mudar para ${novoPerfil}`,
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: novoPerfil === "Gestor" ? "#2563eb" : "#16a34a",
+      reverseButtons: true,
+    });
+    if (!isConfirmed) return;
+    await run(
+      async () => {
+        await editarUsuario({
+          data: {
+            id: r.id,
+            perfilAcesso: novoPerfil,
+            status: r.ativo ? "Ativo" : "Inativo",
+          } as any,
+        });
+      },
+      `Perfil de ${r.nome} alterado para ${novoPerfil} com sucesso.`,
     );
   };
 
@@ -179,23 +208,36 @@ function Equipe() {
       subtitle={subtitle}
       headerExtra={tabsBar}
       newLabel={newLabel}
-      rowActions={(r) =>
-        (isAdmin || r.perfil === "Operador") && r.matricula !== usuario.matricula ? (
-          <button
-            type="button"
-            onClick={() => alternarStatus(r)}
-            className={`rounded-md border p-2 shadow-sm ${
-              r.ativo
-                ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white"
-                : "border-success/40 bg-success/10 text-success hover:bg-success hover:text-white"
-            }`}
-            aria-label={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
-            title={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
-          >
-            {r.ativo ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-          </button>
-        ) : null
-      }
+      rowActions={(r) => (
+        <>
+          {isAdmin && (r.perfil === "Gestor" || r.perfil === "Operador") && r.matricula !== usuario.matricula && (
+            <button
+              type="button"
+              onClick={() => alternarPerfil(r)}
+              className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-white"
+              aria-label={r.perfil === "Gestor" ? "Mudar perfil para Operador" : "Mudar perfil para Gestor"}
+              title={r.perfil === "Gestor" ? "Mudar perfil para Operador" : "Mudar perfil para Gestor"}
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+            </button>
+          )}
+          {(isAdmin || r.perfil === "Operador") && r.matricula !== usuario.matricula && (
+            <button
+              type="button"
+              onClick={() => alternarStatus(r)}
+              className={`rounded-md border p-2 shadow-sm ${
+                r.ativo
+                  ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white"
+                  : "border-success/40 bg-success/10 text-success hover:bg-success hover:text-white"
+              }`}
+              aria-label={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
+              title={r.ativo ? "Desabilitar usuário" : "Reabilitar usuário"}
+            >
+              {r.ativo ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+            </button>
+          )}
+        </>
+      )}
       canEditRow={(r) => isAdmin || r.perfil === "Operador"}
       modalTitle={modalTitle}
       searchPlaceholder="Buscar por nome ou e-mail..."
@@ -229,13 +271,14 @@ function Equipe() {
           optionalOnEdit: true,
           editHint: "Deixe em branco para manter a senha atual.",
         },
-        ...(isAdmin && abaAtiva === "todos"
+        ...(isAdmin
           ? [
               {
                 name: "perfilAcesso",
                 label: "Perfil de Acesso",
                 required: true,
                 options: ["Operador", "Gestor", "Administrador"],
+                hideOnCreate: abaAtiva !== "todos",
               },
             ]
           : []),
@@ -250,10 +293,11 @@ function Equipe() {
       })}
       formExtra={({ isEdit, row, formData, setField }) => {
         if (!isEdit || !row) return null;
-        if (row.perfil !== "Operador") {
+        const perfilEfetivo = isAdmin && formData.perfilAcesso ? formData.perfilAcesso : row.perfil;
+        if (perfilEfetivo !== "Operador") {
           return (
             <div className="col-span-full rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
-              As permissões do perfil {row.perfil} são pré-definidas pelo sistema.
+              As permissões do perfil {perfilEfetivo} são pré-definidas pelo sistema.
             </div>
           );
         }
@@ -396,17 +440,21 @@ function Equipe() {
       onSave={(formData, isEdit, orig) => {
         let perfilFinal = "Operador";
         if (isAdmin) {
-          if (abaAtiva === "gestores") {
+          if (isEdit && formData.perfilAcesso) {
+            perfilFinal = formData.perfilAcesso;
+          } else if (abaAtiva === "gestores") {
             perfilFinal = "Gestor";
           } else if (abaAtiva === "operadores") {
             perfilFinal = "Operador";
           } else {
             perfilFinal = formData.perfilAcesso || "Operador";
           }
+        } else {
+          perfilFinal = "Operador";
         }
-        const data = { ...formData, perfilAcesso: isEdit && orig ? orig.perfil : perfilFinal };
+        const data = { ...formData, perfilAcesso: perfilFinal };
         if (isEdit && orig) {
-          if (orig.perfil === "Operador" && Array.isArray(formData.permissoes)) {
+          if (perfilFinal === "Operador" && Array.isArray(formData.permissoes)) {
             setPermissoesOperador(orig.matricula, formData.permissoes);
           }
           const { permissoes: _p, ...resto } = data as any;

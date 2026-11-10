@@ -28,6 +28,7 @@ export type Field = {
   editHint?: string;
   disabledOnEdit?: boolean;
   disabled?: boolean;
+  hideOnCreate?: boolean;
 };
 
 function MaskedInput({
@@ -357,20 +358,29 @@ export function InventoryPage<T>({
               </button>
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
-              {fields.map((fo) => {
-                const f = isEdit ? { ...fo, required: fo.optionalOnEdit ? false : fo.required, disabled: fo.disabledOnEdit ? true : fo.disabled, hint: (fo.disabledOnEdit || fo.optionalOnEdit) ? (fo.editHint ?? fo.hint) : fo.hint } : fo;
-                return (
-                <div key={f.name} className={f.full ? "col-span-full" : undefined}>
-                  <Label required={f.required}>{f.label}</Label>
-                  <FieldInput
-                    f={f}
-                    value={formData[f.name]}
-                    onChange={(val) => setFormData((prev) => ({ ...prev, [f.name]: val }))}
-                  />
-                  {f.hint && <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>}
-                </div>
-                );
-              })}
+              {fields
+                .filter((fo) => isEdit || !fo.hideOnCreate)
+                .map((fo) => {
+                  const f = isEdit
+                    ? {
+                        ...fo,
+                        required: fo.optionalOnEdit ? false : fo.required,
+                        disabled: fo.disabledOnEdit ? true : fo.disabled,
+                        hint: fo.disabledOnEdit || fo.optionalOnEdit ? (fo.editHint ?? fo.hint) : fo.hint,
+                      }
+                    : fo;
+                  return (
+                    <div key={f.name} className={f.full ? "col-span-full" : undefined}>
+                      <Label required={f.required}>{f.label}</Label>
+                      <FieldInput
+                        f={f}
+                        value={formData[f.name]}
+                        onChange={(val) => setFormData((prev) => ({ ...prev, [f.name]: val }))}
+                      />
+                      {f.hint && <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>}
+                    </div>
+                  );
+                })}
               {formExtra?.({ isEdit, row: editingRow, formData, setField: (name, value) => setFormData((prev) => ({ ...prev, [name]: value })) })}
             </div>
             <div className="flex justify-end gap-2 border-t px-6 py-4">
