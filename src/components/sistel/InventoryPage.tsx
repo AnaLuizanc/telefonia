@@ -184,6 +184,8 @@ type Props<T> = {
     formData: Record<string, any>;
     setField: (name: string, value: any) => void;
   }) => ReactNode;
+  /** Conteúdo renderizado entre o PageHeader e a tabela (ex.: abas de navegação). */
+  headerExtra?: ReactNode;
 };
 
 export function InventoryPage<T>({
@@ -203,6 +205,7 @@ export function InventoryPage<T>({
   footer,
   rowActions,
   formExtra,
+  headerExtra,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
@@ -281,6 +284,7 @@ export function InventoryPage<T>({
         subtitle={subtitle}
         actions={editable ? <Btn onClick={handleCreate}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
       />
+      {headerExtra}
       <div className="card-surface overflow-hidden">
         <div className="border-b p-4">
           <div className="relative max-w-sm">
