@@ -22,6 +22,10 @@ export type Field = {
   hint?: string;
   /** Aplica máscara e limite de tamanho ao campo de texto. */
   mask?: MaskName;
+  /** Na edição o campo deixa de ser obrigatório (ex.: senha). */
+  optionalOnEdit?: boolean;
+  /** Dica exibida no lugar de hint durante a edição. */
+  editHint?: string;
 };
 
 function MaskedInput({
@@ -170,6 +174,13 @@ type Props<T> = {
   footer?: ReactNode;
   /** Botões extras na coluna de ações de cada linha. */
   rowActions?: (row: T) => ReactNode;
+  /** Conteúdo extra dentro do modal de cadastro/edição. */
+  formExtra?: (ctx: {
+    isEdit: boolean;
+    row: T | null;
+    formData: Record<string, any>;
+    setField: (name: string, value: any) => void;
+  }) => ReactNode;
 };
 
 export function InventoryPage<T>({
@@ -188,6 +199,7 @@ export function InventoryPage<T>({
   canEditRow,
   footer,
   rowActions,
+  formExtra,
 }: Props<T>) {
   const editable = !!newLabel;
   const [open, setOpen] = useState(false);
@@ -338,7 +350,9 @@ export function InventoryPage<T>({
               </button>
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
-              {fields.map((f) => (
+              {fields.map((fo) => {
+                const f = isEdit && fo.optionalOnEdit ? { ...fo, required: false, hint: fo.editHint ?? fo.hint } : fo;
+                return (
                 <div key={f.name} className={f.full ? "col-span-full" : undefined}>
                   <Label required={f.required}>{f.label}</Label>
                   <FieldInput
@@ -348,7 +362,9 @@ export function InventoryPage<T>({
                   />
                   {f.hint && <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>}
                 </div>
-              ))}
+                );
+              })}
+              {formExtra?.({ isEdit, row: editingRow, formData, setField: (name, value) => setFormData((prev) => ({ ...prev, [name]: value })) })}
             </div>
             <div className="flex justify-end gap-2 border-t px-6 py-4">
               <Btn type="button" variant="outline" disabled={saving} onClick={() => setOpen(false)}>

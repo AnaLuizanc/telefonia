@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InventoryPage } from "@/components/sistel/InventoryPage";
-import { Pill } from "@/components/sistel/ui";
+import { Label, Pill } from "@/components/sistel/ui";
 import { getEquipe } from "@/server/queries";
 import { criarUsuario, editarUsuario } from "@/server/mutations";
 import { useAuth, MODULOS_OPERADOR, PERMISSOES_PADRAO_OPERADOR } from "@/lib/auth";
@@ -92,7 +92,7 @@ function Equipe() {
       ]}
       fields={[
         { name: "funcionarioNome", label: "Funcionário Vinculado", required: true, full: true, options: funcionarios },
-        { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash)." },
+        { name: "senha", label: "Senha", required: true, type: "password", placeholder: "••••••••", hint: "Armazenada como hash (senhaHash).", optionalOnEdit: true, editHint: "Deixe em branco para manter a senha atual." },
         ...(isAdmin
           ? [{ name: "perfilAcesso", label: "Perfil de Acesso", required: true, options: ["Operador", "Gestor", "Administrador"] }]
           : []),
@@ -103,7 +103,40 @@ function Equipe() {
         perfilAcesso: r.perfil,
         status: r.ativo ? "Ativo" : "Inativo",
         senha: "",
+        permissoes: getPermissoesOperador(r.matricula),
       })}
+      formExtra={({ isEdit, row, formData, setField }) => {
+        if (!isEdit || !row) return null;
+        if (row.perfil !== "Operador") {
+          return (
+            <div className="col-span-full rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
+              As permissões do perfil {row.perfil} são fixas e definidas pelo perfil.
+            </div>
+          );
+        }
+        const atuais: string[] = formData.permissoes ?? PERMISSOES_PADRAO_OPERADOR;
+        return (
+          <div className="col-span-full">
+            <Label>Permissões de acesso</Label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {MODULOS_OPERADOR.map((m) => {
+                const marcado = atuais.includes(m.key);
+                return (
+                  <label key={m.key} className="flex cursor-pointer items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm hover:bg-muted">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4"
+                      checked={marcado}
+                      onChange={() => setField("permissoes", marcado ? atuais.filter((x) => x !== m.key) : [...atuais, m.key])}
+                    />
+                    {m.label}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }}
       footer={
         <div className="card-surface mt-6 overflow-hidden">
           <div className="border-b px-5 py-4">
@@ -172,9 +205,14 @@ function Equipe() {
       onSave={(formData, isEdit, orig) => {
         const data = isAdmin ? formData : { ...formData, perfilAcesso: "Operador" };
         if (isEdit && orig) {
-          return editarUsuario({ data: { ...data, id: orig.id } as any });
+          if (orig.perfil === "Operador" && Array.isArray(formData.permissoes)) {
+            setPermissoesOperador(orig.matricula, formData.permissoes);
+          }
+          const { permissoes: _p, ...resto } = data as any;
+          return editarUsuario({ data: { ...resto, id: orig.id } as any });
         }
-        return criarUsuario({ data: data as any });
+        const { permissoes: _c, ...novo } = data as any;
+        return criarUsuario({ data: novo as any });
       }}
     />
   );
