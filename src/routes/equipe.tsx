@@ -67,34 +67,6 @@ function Equipe() {
     );
   };
 
-  const alternarPerfil = async (r: (typeof rows)[number]) => {
-    if (r.perfil !== "Gestor" && r.perfil !== "Operador") return;
-    const novoPerfil = r.perfil === "Gestor" ? "Operador" : "Gestor";
-    const { isConfirmed } = await Swal.fire({
-      icon: "question",
-      title: `Mudar perfil para ${novoPerfil}?`,
-      text: `Deseja alterar o perfil de acesso de ${r.nome} de ${r.perfil} para ${novoPerfil}?`,
-      showCancelButton: true,
-      confirmButtonText: `Sim, mudar para ${novoPerfil}`,
-      cancelButtonText: "Cancelar",
-      confirmButtonColor: novoPerfil === "Gestor" ? "#2563eb" : "#16a34a",
-      reverseButtons: true,
-    });
-    if (!isConfirmed) return;
-    await run(
-      async () => {
-        await editarUsuario({
-          data: {
-            id: r.id,
-            perfilAcesso: novoPerfil,
-            status: r.ativo ? "Ativo" : "Inativo",
-          } as any,
-        });
-      },
-      `Perfil de ${r.nome} alterado para ${novoPerfil} com sucesso.`,
-    );
-  };
-
   const operadores = rows.filter((r) => r.perfil === "Operador");
   const gestores = rows.filter((r) => r.perfil === "Gestor");
 
@@ -210,17 +182,6 @@ function Equipe() {
       newLabel={newLabel}
       rowActions={(r) => (
         <>
-          {isAdmin && (r.perfil === "Gestor" || r.perfil === "Operador") && r.matricula !== usuario.matricula && (
-            <button
-              type="button"
-              onClick={() => alternarPerfil(r)}
-              className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-white"
-              aria-label={r.perfil === "Gestor" ? "Mudar perfil para Operador" : "Mudar perfil para Gestor"}
-              title={r.perfil === "Gestor" ? "Mudar perfil para Operador" : "Mudar perfil para Gestor"}
-            >
-              <ArrowLeftRight className="h-4 w-4" />
-            </button>
-          )}
           {(isAdmin || r.perfil === "Operador") && r.matricula !== usuario.matricula && (
             <button
               type="button"

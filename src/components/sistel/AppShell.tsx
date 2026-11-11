@@ -76,7 +76,7 @@ const nav: { group: string; items: Item[] }[] = [
     group: "Administração",
     items: [
       { label: "Gestão da Equipe", icon: ShieldCheck, to: "/equipe", modulo: "equipe" },
-      { label: "Logs", icon: ScrollText, to: "/logs", modulo: "logs" },
+      { label: "Logs do Sistema", icon: ScrollText, to: "/logs", modulo: "logs" },
     ],
   },
 ];

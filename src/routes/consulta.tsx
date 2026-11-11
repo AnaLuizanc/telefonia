@@ -14,6 +14,7 @@ import {
   Sparkles,
   Info,
   ShieldAlert,
+  MessageCircle,
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,15 @@ const EMERGENCIAS = [
   { nome: "Guarda Municipal", numero: "153", descricao: "Segurança e Apoio", cor: "border-blue-500/20 bg-blue-500/5 text-blue-600 hover:bg-blue-500/10" },
   { nome: "Defesa Civil", numero: "199", descricao: "Prevenção e Alertas", cor: "border-emerald-500/20 bg-emerald-500/5 text-emerald-600 hover:bg-emerald-500/10" },
   { nome: "PABX Prefeitura", numero: "(38) 2211-3000", descricao: "Atendimento Geral", cor: "border-primary/20 bg-primary/5 text-primary hover:bg-primary/10" },
+];
+
+// ATENÇÃO: números de exemplo (DDI 55 + DDD + número). Substituir pelos WhatsApp oficiais de cada setor.
+const WHATSAPPS = [
+  { nome: "Ouvidoria", numero: "5538999990001", exibicao: "(38) 99999-0001", descricao: "Denúncias e Reclamações" },
+  { nome: "Saúde", numero: "5538999990002", exibicao: "(38) 99999-0002", descricao: "Agendamentos e Informações" },
+  { nome: "Educação", numero: "5538999990003", exibicao: "(38) 99999-0003", descricao: "Matrículas e Escolas" },
+  { nome: "Tributos / IPTU", numero: "5538999990004", exibicao: "(38) 99999-0004", descricao: "Fazenda e Tributos" },
+  { nome: "Procon", numero: "5538999990005", exibicao: "(38) 99999-0005", descricao: "Defesa do Consumidor" },
 ];
 
 function Consulta() {
@@ -267,6 +277,32 @@ function Consulta() {
                 </div>
                 <div className="mt-1.5 font-mono text-base font-extrabold sm:text-lg">{e.numero}</div>
                 <div className="mt-0.5 text-[11px] opacity-80">{e.descricao}</div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* WhatsApp dos Setores */}
+        <div className="mt-6">
+          <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+            WhatsApp dos Setores
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {WHATSAPPS.map((w) => (
+              <a
+                key={w.nome}
+                href={`https://wa.me/${w.numero}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-emerald-700 shadow-2xs transition-all hover:bg-emerald-500/10 hover:shadow-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold">{w.nome}</span>
+                  <MessageCircle className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:scale-110" />
+                </div>
+                <div className="mt-1.5 font-mono text-base font-extrabold sm:text-lg">{w.exibicao}</div>
+                <div className="mt-0.5 text-[11px] opacity-80">{w.descricao}</div>
               </a>
             ))}
           </div>
