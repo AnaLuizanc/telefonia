@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -9,6 +11,8 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -16,18 +20,27 @@ import {
 const id = () => bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
 const fk = () => bigint({ mode: "number" });
 
+const auditCols = () => ({
+  version: integer().notNull().default(0),
+  createdBy: varchar({ length: 60 }),
+  createdAt: timestamp().defaultNow(),
+  updatedBy: varchar({ length: 60 }),
+  updatedAt: timestamp().defaultNow(),
+});
+
 export const fornecedor = pgTable("fornecedor", {
   id: id(),
-  razaoSocial: varchar({ length: 255 }).notNull(),
-  cnpj: varchar({ length: 18 }).notNull().unique(),
-  email: varchar({ length: 255 }),
-  telefone: varchar({ length: 30 }),
-  urlSite: varchar({ length: 500 }),
-  emailSuporte: varchar({ length: 255 }),
-  telefoneSuporte: varchar({ length: 30 }),
-  urlSiteSuporte: varchar({ length: 500 }),
-  status: varchar({ length: 20 }).notNull().default("Ativo"), // Ativo | Inativo
+  razaoSocial: varchar({ length: 150 }).notNull(),
+  cnpj: varchar({ length: 14 }).notNull().unique(),
+  email: varchar({ length: 100 }).notNull(),
+  telefone: varchar({ length: 11 }),
+  urlSite: varchar({ length: 150 }),
+  emailSuporte: varchar({ length: 100 }),
+  telefoneSuporte: varchar({ length: 11 }),
+  urlSiteSuporte: varchar({ length: 150 }),
+  ativo: boolean().notNull().default(true),
   observacoes: text(),
+  ...auditCols(),
 });
 
 export const contratoTelefonia = pgTable("contrato_telefonia", {
@@ -35,15 +48,26 @@ export const contratoTelefonia = pgTable("contrato_telefonia", {
   fornecedorId: fk()
     .notNull()
     .references(() => fornecedor.id),
-  objetoContrato: varchar({ length: 500 }).notNull(),
+  objetoContrato: varchar({ length: 200 }).notNull(),
   valorMensal: numeric({ precision: 12, scale: 2 }).notNull(),
-  quantidadeAparelhosFixos: integer(),
+  quantidadeAparelhosFixos: integer().notNull().default(0),
   dataInicioVigencia: date().notNull(),
   dataFimVigencia: date().notNull(),
   metricasSla: text(),
-  contratoPdf: varchar({ length: 500 }).notNull(),
-  status: varchar({ length: 20 }).notNull(),
+  ativo: boolean().notNull().default(true),
+  ...auditCols(),
 });
+
+export const marca = pgTable(
+  "marca",
+  {
+    id: id(),
+    nome: varchar({ length: 60 }).notNull(),
+    tipo: varchar({ length: 30 }).notNull(), // CELULAR | APARELHO_FIXO
+    ...auditCols(),
+  },
+  (t) => [unique("uk_marcas_nome_tipo").on(t.nome, t.tipo)],
+);
 
 export const aparelhoFixo = pgTable("aparelho_fixo", {
   id: id(),
@@ -51,28 +75,33 @@ export const aparelhoFixo = pgTable("aparelho_fixo", {
     .notNull()
     .references(() => fornecedor.id),
   contratoTelefoniaId: fk().references(() => contratoTelefonia.id),
-  marca: varchar({ length: 100 }).notNull(),
-  modelo: varchar({ length: 100 }).notNull(),
-  tecnologia: varchar({ length: 100 }).notNull(),
+  marcaId: fk()
+    .notNull()
+    .references(() => marca.id),
+  modelo: varchar({ length: 60 }).notNull(),
+  tecnologia: varchar({ length: 10 }).notNull(), // A | APP | DIGITAL | HFA | R | SIP | V
   enderecoIp: varchar({ length: 45 }).unique(),
-  localizacao: varchar({ length: 255 }),
-  statusConservacao: varchar({ length: 30 }).notNull(),
-  statusOperacional: varchar({ length: 30 }).notNull(), // Disponível | Em Uso | Em Manutenção | Inativo
+  localizacao: varchar({ length: 150 }).notNull(),
+  statusConservacao: varchar({ length: 15 }).notNull(), // OTIMO | BOM | REGULAR | RUIM | PESSIMO
+  statusOperacional: varchar({ length: 30 }).notNull(), // DISPONIVEL | EM_USO | EM_MANUTENCAO | COM_DEFEITO
   observacoes: text(),
+  ...auditCols(),
 });
 
 export const dotacao = pgTable("dotacao", {
   id: id(),
-  nome: varchar({ length: 255 }).notNull().unique(),
-  finalidade: varchar({ length: 500 }),
-  secretariaResponsavel: varchar({ length: 255 }).notNull(),
+  nome: varchar({ length: 100 }).notNull().unique(),
+  finalidade: varchar({ length: 200 }),
+  secretariaResponsavel: varchar({ length: 100 }).notNull(),
+  ...auditCols(),
 });
 
 export const setor = pgTable("setor", {
   id: id(),
-  nome: varchar({ length: 255 }).notNull(),
-  secretaria: varchar({ length: 255 }).notNull(),
+  nome: varchar({ length: 100 }).notNull(),
+  secretaria: varchar({ length: 100 }).notNull(),
   editadoLocalmente: boolean().notNull().default(false),
+  ...auditCols(),
 });
 
 export const ramal = pgTable("ramal", {
@@ -86,12 +115,15 @@ export const ramal = pgTable("ramal", {
   setorId: fk()
     .notNull()
     .references(() => setor.id),
-  numero: varchar({ length: 30 }).notNull().unique(),
-  senhaSip: varchar({ length: 255 }),
+  numero: varchar({ length: 11 }).notNull().unique(),
+  senhaSip: varchar({ length: 100 }),
   ehVirtual: boolean().notNull(),
+  ativo: boolean().notNull().default(true),
   falhasConsecutivas: integer().notNull().default(0),
-  status: varchar({ length: 20 }).notNull(), // Ativo | Inativo
+  statusMonitoramento: varchar({ length: 20 }).notNull().default("NAO_VERIFICADO"), // ONLINE | OFFLINE | NAO_VERIFICADO
+  ultimaVerificacao: timestamp(),
   observacoes: text(),
+  ...auditCols(),
 });
 
 export const registroInatividade = pgTable(
@@ -102,7 +134,7 @@ export const registroInatividade = pgTable(
       .notNull()
       .references(() => ramal.id),
     dataHoraInicio: timestamp().notNull(),
-    dataHoraFim: timestamp(), // NULL while the incident is open
+    dataHoraFim: timestamp(), // NULL enquanto o incidente estiver aberto
     observacoes: text(),
   },
   (t) => [index("registro_inatividade_ramal_idx").on(t.ramalId)],
@@ -113,23 +145,27 @@ export const funcionario = pgTable("funcionario", {
   setorId: fk()
     .notNull()
     .references(() => setor.id),
-  matricula: varchar({ length: 30 }).notNull().unique(),
-  nomeCompleto: varchar({ length: 255 }).notNull(),
-  cpf: varchar({ length: 14 }).notNull().unique(),
-  email: varchar({ length: 255 }),
-  ramalContato: varchar({ length: 30 }),
-  status: varchar({ length: 20 }).notNull(), // Ativo | Inativo
+  matricula: varchar({ length: 20 }).notNull().unique(),
+  nomeCompleto: varchar({ length: 150 }).notNull(),
+  cpf: varchar({ length: 11 }).notNull().unique(),
+  email: varchar({ length: 100 }),
+  ramalContato: varchar({ length: 20 }),
+  ativo: boolean().notNull().default(true),
+  ...auditCols(),
 });
 
 export const celularMovel = pgTable("celular_movel", {
   id: id(),
-  imei: varchar({ length: 20 }).notNull().unique(),
-  marca: varchar({ length: 100 }).notNull(),
-  modelo: varchar({ length: 100 }).notNull(),
+  imei: varchar({ length: 15 }).notNull().unique(),
+  marcaId: fk()
+    .notNull()
+    .references(() => marca.id),
+  modelo: varchar({ length: 60 }).notNull(),
   dataAquisicao: date(),
-  statusConservacao: varchar({ length: 30 }).notNull(),
-  statusOperacional: varchar({ length: 30 }).notNull(), // Disponível | Emprestado | Em Manutenção | Inativo
+  statusConservacao: varchar({ length: 15 }).notNull(), // OTIMO | BOM | REGULAR | RUIM | PESSIMO
+  statusOperacional: varchar({ length: 30 }).notNull(), // DISPONIVEL | EM_USO | EM_MANUTENCAO | COM_DEFEITO
   observacoes: text(),
+  ...auditCols(),
 });
 
 export const chipOperadora = pgTable("chip_operadora", {
@@ -138,18 +174,37 @@ export const chipOperadora = pgTable("chip_operadora", {
     .notNull()
     .references(() => fornecedor.id),
   contratoTelefoniaId: fk().references(() => contratoTelefonia.id),
-  numero: varchar({ length: 30 }).notNull().unique(),
-  iccid: varchar({ length: 25 }).notNull().unique(),
-  imsi: varchar({ length: 30 }).notNull().unique(),
-  ban: varchar({ length: 50 }),
+  numero: varchar({ length: 11 }).notNull().unique(),
+  iccid: varchar({ length: 22 }).notNull().unique(),
+  imsi: varchar({ length: 15 }).notNull().unique(),
+  ban: varchar({ length: 30 }),
   dataAtivacao: date(),
-  planoDados: varchar({ length: 255 }),
-  franquiaVoz: varchar({ length: 255 }),
+  planoDados: varchar({ length: 100 }),
+  franquiaVoz: varchar({ length: 100 }),
   cicloFaturamentoInicio: date(),
   cicloFaturamentoFim: date(),
-  status: varchar({ length: 20 }).notNull(), // Ativo | Disponível | Bloqueado | Cancelado
+  ativo: boolean().notNull().default(true),
   observacoes: text(),
+  ...auditCols(),
 });
+
+export const grupoPermissao = pgTable("grupo_permissao", {
+  id: id(),
+  nome: varchar({ length: 60 }).notNull().unique(),
+  ...auditCols(),
+});
+
+export const grupoPermissaoPermissao = pgTable(
+  "grupo_permissao_permissao",
+  {
+    grupoPermissaoId: fk()
+      .notNull()
+      .references(() => grupoPermissao.id, { onDelete: "cascade" }),
+    modulo: varchar({ length: 30 }).notNull(),
+    acao: varchar({ length: 20 }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.grupoPermissaoId, t.modulo, t.acao] })],
+);
 
 export const usuario = pgTable("usuario", {
   id: id(),
@@ -157,61 +212,91 @@ export const usuario = pgTable("usuario", {
     .notNull()
     .unique()
     .references(() => funcionario.id),
-  senhaHash: varchar({ length: 255 }).notNull(),
-  perfilAcesso: varchar({ length: 20 }).notNull(), // Administrador | Gestor | Operador
-  status: varchar({ length: 20 }).notNull(), // Ativo | Inativo
-});
-
-export const emprestimo = pgTable("emprestimo", {
-  id: id(),
-  funcionarioId: fk()
+  grupoPermissaoId: fk()
     .notNull()
-    .references(() => funcionario.id),
-  usuarioId: fk()
-    .notNull()
-    .references(() => usuario.id),
-  celularMovelId: fk().references(() => celularMovel.id),
-  chipOperadoraId: fk().references(() => chipOperadora.id),
-  dataEntrega: date().notNull(),
-  dataDevolucaoPrevista: date(),
-  dataDevolucaoCelular: date(),
-  dataDevolucaoChip: date(),
-  conservacaoEntrega: varchar({ length: 30 }),
-  conservacaoDevolucao: varchar({ length: 30 }),
-  termoResponsabilidadePdf: varchar({ length: 500 }).notNull(),
-  observacoes: text(),
+    .references(() => grupoPermissao.id),
+  login: varchar({ length: 60 }).notNull().unique(),
+  senhaHash: varchar({ length: 255 }), // Nulo para usuários autenticados via AD
+  autenticacaoAd: boolean().notNull().default(false),
+  ativo: boolean().notNull().default(true),
+  credencialExpirada: date().notNull(),
+  tempoLimiteSessao: bigint({ mode: "number" }).notNull().default(1800),
+  ...auditCols(),
 });
 
-export const permissaoModulo = pgTable("permissao_modulo", {
-  id: id(),
-  nomeModulo: varchar({ length: 100 }).notNull(),
-  visualizar: boolean().notNull(),
-  gerenciar: boolean().notNull(),
-});
-
-export const usuarioPermissao = pgTable(
-  "usuario_permissao",
-  {
-    usuarioId: fk()
-      .notNull()
-      .references(() => usuario.id, { onDelete: "cascade" }),
-    permissaoModuloId: fk()
-      .notNull()
-      .references(() => permissaoModulo.id, { onDelete: "cascade" }),
-  },
-  (t) => [primaryKey({ columns: [t.usuarioId, t.permissaoModuloId] })],
-);
-
-export const logSistema = pgTable(
-  "log_sistema",
+export const emprestimo = pgTable(
+  "emprestimo",
   {
     id: id(),
-    usuarioId: fk().references(() => usuario.id), // NULL for network engine / CRON
-    dataHora: timestamp().notNull().defaultNow(),
-    origem: varchar({ length: 50 }).notNull(), // Web | Motor de Rede | Sincronização API
-    acaoRealizada: varchar({ length: 100 }).notNull(),
-    moduloAfetado: varchar({ length: 100 }).notNull(),
-    detalhes: text(),
+    funcionarioId: fk()
+      .notNull()
+      .references(() => funcionario.id),
+    usuarioId: fk()
+      .notNull()
+      .references(() => usuario.id),
+    celularMovelId: fk().references(() => celularMovel.id),
+    chipOperadoraId: fk().references(() => chipOperadora.id),
+    dataEntrega: date().notNull(),
+    dataDevolucaoPrevista: date(),
+    dataDevolucaoCelular: date(),
+    dataDevolucaoChip: date(),
+    conservacaoEntrega: varchar({ length: 15 }),
+    conservacaoDevolucao: varchar({ length: 15 }),
+    observacoes: text(),
+    ...auditCols(),
   },
-  (t) => [index("log_sistema_data_hora_idx").on(t.dataHora)],
+  (t) => [
+    check(
+      "ck_emprestimos_celular_ou_chip",
+      sql`${t.celularMovelId} IS NOT NULL OR ${t.chipOperadoraId} IS NOT NULL`,
+    ),
+    uniqueIndex("uk_emprestimos_celular_ativo")
+      .on(t.celularMovelId)
+      .where(sql`${t.celularMovelId} IS NOT NULL AND ${t.dataDevolucaoCelular} IS NULL`),
+    uniqueIndex("uk_emprestimos_chip_ativo")
+      .on(t.chipOperadoraId)
+      .where(sql`${t.chipOperadoraId} IS NOT NULL AND ${t.dataDevolucaoChip} IS NULL`),
+  ],
+);
+
+export const anexo = pgTable(
+  "anexo",
+  {
+    id: id(),
+    contratoTelefoniaId: fk().references(() => contratoTelefonia.id, { onDelete: "cascade" }),
+    emprestimoId: fk()
+      .unique()
+      .references(() => emprestimo.id, { onDelete: "cascade" }),
+    nome: varchar({ length: 255 }),
+    caminhoAnexo: varchar({ length: 255 }).notNull(),
+    tamanho: bigint({ mode: "number" }).notNull().default(0),
+    tipoAnexo: varchar({ length: 30 }).notNull(), // CONTRATO | TERMO_RESPONSABILIDADE
+    ...auditCols(),
+  },
+  (t) => [
+    check(
+      "ck_anexos_vinculo_unico",
+      sql`num_nonnulls(${t.contratoTelefoniaId}, ${t.emprestimoId}) = 1`,
+    ),
+  ],
+);
+
+/**
+ * Trilha de revisões no padrão Hibernate Envers (revinfo + *_aud) para o protótipo.
+ * Campos sensíveis (@NotAudited no telefonar: senhaHash, senhaSip) nunca entram no snapshot.
+ */
+export const auditoriaRevisao = pgTable(
+  "auditoria_revisao",
+  {
+    id: id(),
+    entidade: varchar({ length: 60 }).notNull(),
+    entidadeId: bigint({ mode: "number" }).notNull(),
+    operacao: varchar({ length: 20 }).notNull(), // CRIACAO | ALTERACAO | EXCLUSAO
+    usuarioLogin: varchar({ length: 60 }).notNull(),
+    usuarioNome: varchar({ length: 150 }),
+    dataHora: timestamp().notNull().defaultNow(),
+    resumo: text(),
+    dadosJson: text(),
+  },
+  (t) => [index("auditoria_revisao_data_hora_idx").on(t.dataHora)],
 );

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 type Tone = "success" | "danger" | "warning" | "info" | "neutral";
@@ -13,13 +13,26 @@ const toneCls: Record<Tone, string> = {
 
 export function Pill({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", toneCls[tone])}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        toneCls[tone],
+      )}
+    >
       {children}
     </span>
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -33,9 +46,13 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function Btn({
   variant = "primary",
+  size = "md",
   className,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "ghost" | "navy" }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "outline" | "ghost" | "navy";
+  size?: "sm" | "md";
+}) {
   const v = {
     primary: "bg-primary text-primary-foreground hover:bg-primary/90",
     navy: "bg-navy text-primary-foreground hover:bg-navy/90",
@@ -44,13 +61,18 @@ export function Btn({
   }[variant];
   return (
     <button
-      className={cn("inline-flex h-9 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:opacity-50", v, className)}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:opacity-50",
+        size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-4 text-sm",
+        v,
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export function Label({ children, required }: { children: ReactNode; required?: boolean }) {
+export function Label({ children, required }: { children: ReactNode; required?: boolean | undefined }) {
   return (
     <label className="mb-1.5 block text-sm font-medium text-foreground">
       {children} {required && <span className="text-destructive">*</span>}
@@ -58,9 +80,32 @@ export function Label({ children, required }: { children: ReactNode; required?: 
   );
 }
 
-export function Th({ children, className }: { children: ReactNode; className?: string }) {
-  return <th className={cn("bg-sidebar px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-sidebar-foreground", className)}>{children}</th>;
+export function Th({
+  children,
+  className,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <th
+      className={cn(
+        "bg-sidebar px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-sidebar-foreground",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </th>
+  );
 }
-export function Td({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cn("px-4 py-3 text-sm", className)}>{children}</td>;
+
+export function Td({
+  children,
+  className,
+  ...props
+}: TdHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <td className={cn("px-4 py-3 text-sm", className)} {...props}>
+      {children}
+    </td>
+  );
 }

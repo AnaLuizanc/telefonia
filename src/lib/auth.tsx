@@ -1,176 +1,184 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
+import { MODULOS, type Acao, type Modulo } from "@/lib/domain";
+import { getContextoAuth } from "@/server/queries";
 
-export type PerfilAcesso = "Administrador" | "Gestor" | "Operador";
+export type PermissaoCell = { modulo: Modulo; acao: Acao };
 
-export type ModuloKey =
-  | "monitoramento"
-  | "fornecedores"
-  | "funcionarios"
-  | "aparelhos"
-  | "celulares"
-  | "chips"
-  | "ramais"
-  | "dotacoes"
-  | "emprestimos"
-  | "contratos"
-  | "relatorios"
-  | "equipe"
-  | "logs";
-
-/** Módulos que o gestor pode liberar/bloquear para cada operador. */
-export const MODULOS_OPERADOR: { key: ModuloKey; label: string }[] = [
-  { key: "fornecedores", label: "Fornecedores" },
-  { key: "funcionarios", label: "Funcionários" },
-  { key: "aparelhos", label: "Aparelhos Fixos" },
-  { key: "celulares", label: "Celulares" },
-  { key: "chips", label: "Chips" },
-  { key: "ramais", label: "Ramais" },
-  { key: "dotacoes", label: "Dotações" },
-  { key: "emprestimos", label: "Empréstimos e Devoluções" },
-];
-
-/** Permissões pré-definidas do perfil Operador. */
-export const PERMISSOES_PADRAO_OPERADOR: ModuloKey[] = MODULOS_OPERADOR.map((m) => m.key);
-
-/** Módulos exclusivos do Gestor (além dos de operador, pois o gestor também é operador). */
-export const MODULOS_GESTOR: ModuloKey[] = ["monitoramento", "relatorios", "contratos", "equipe"];
-
-const TODOS_MODULOS: ModuloKey[] = [
-  ...PERMISSOES_PADRAO_OPERADOR,
-  ...MODULOS_GESTOR,
-  "logs",
-];
-
-export type UsuarioPersonificado = {
+export type UsuarioAuth = {
   id: number;
+  login: string;
   nome: string;
   email: string;
   matricula: string;
   setor: string;
-  perfil: PerfilAcesso;
+  grupoPermissaoId: number;
+  grupoNome: string;
+  autenticacaoAd: boolean;
   iniciais: string;
-  descricao: string;
+  permissoes: PermissaoCell[];
 };
 
-export const USUARIOS_TESTE: UsuarioPersonificado[] = [
+const TODAS_PERMS: PermissaoCell[] = MODULOS.flatMap((m) => [
+  { modulo: m.key, acao: "VISUALIZAR" as const },
+  { modulo: m.key, acao: "GERENCIAR" as const },
+  { modulo: m.key, acao: "EXCLUIR" as const },
+]);
+
+const MODS_OP: Modulo[] = [
+  "FORNECEDORES",
+  "MARCAS",
+  "APARELHOS_FIXOS",
+  "CELULARES",
+  "CHIPS",
+  "RAMAIS",
+  "SETORES",
+  "FUNCIONARIOS",
+  "DOTACOES",
+  "EMPRESTIMOS",
+];
+
+const FALLBACK_USUARIOS: UsuarioAuth[] = [
   {
     id: 2,
+    login: "paulo.ribeiro",
     nome: "Paulo Ribeiro",
     email: "paulo.ribeiro@montesclaros.mg.gov.br",
     matricula: "20002",
     setor: "Administração · TI",
-    perfil: "Administrador",
+    grupoPermissaoId: 1,
+    grupoNome: "Administrador",
+    autenticacaoAd: true,
     iniciais: "PR",
-    descricao: "Acesso total. Único que configura o perfil dos gestores.",
+    permissoes: TODAS_PERMS,
   },
   {
     id: 1,
+    login: "marina.souza",
     nome: "Marina Souza",
     email: "marina.souza@montesclaros.mg.gov.br",
     matricula: "20001",
     setor: "Administração · TI",
-    perfil: "Gestor",
+    grupoPermissaoId: 2,
+    grupoNome: "Gestor",
+    autenticacaoAd: true,
     iniciais: "MS",
-    descricao: "Monitoramento, relatórios, contratos e equipe (configura os operadores). Também é operador.",
+    permissoes: TODAS_PERMS.filter(
+      (p) =>
+        !(p.modulo === "GRUPOS_PERMISSAO" && p.acao !== "VISUALIZAR") &&
+        !(p.modulo === "AUDITORIA" && p.acao !== "VISUALIZAR") &&
+        !(p.modulo === "USUARIOS" && p.acao === "EXCLUIR"),
+    ),
   },
   {
     id: 3,
+    login: "ana.costa",
     nome: "Ana Costa",
     email: "ana.costa@montesclaros.mg.gov.br",
     matricula: "20003",
     setor: "Administração · TI",
-    perfil: "Operador",
+    grupoPermissaoId: 3,
+    grupoNome: "Operador",
+    autenticacaoAd: false,
     iniciais: "AC",
-    descricao: "Fornecedores, funcionários, aparelhos fixos, celulares, chips, ramais, dotações e empréstimos (conforme liberado pelo gestor).",
+    permissoes: MODS_OP.flatMap((m) => [
+      { modulo: m, acao: "VISUALIZAR" as const },
+      { modulo: m, acao: "GERENCIAR" as const },
+    ]),
   },
 ];
 
-const STORAGE_PERFIL = "sistel_personificacao_perfil";
-const STORAGE_PERMS = "sistel_permissoes_operadores";
-
-type PermsMap = Record<string, ModuloKey[]>;
+const STORAGE_LOGIN = "telefonar_personificacao_login";
 
 type AuthContextType = {
-  usuario: UsuarioPersonificado;
-  personificar: (perfil: PerfilAcesso) => void;
-  usuariosDisponiveis: UsuarioPersonificado[];
-  /** Módulos acessíveis ao usuário personificado. */
-  modulosPermitidos: ModuloKey[];
-  podeAcessar: (modulo: ModuloKey) => boolean;
-  /** Permissões configuradas de um operador (por matrícula). */
-  getPermissoesOperador: (matricula: string) => ModuloKey[];
-  setPermissoesOperador: (matricula: string, modulos: ModuloKey[]) => void;
+  usuario: UsuarioAuth;
+  usuariosDisponiveis: UsuarioAuth[];
+  personificar: (login: string) => void;
+  pode: (modulo: Modulo, acao?: Acao) => boolean;
+  recarregarAuth: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType>({
-  usuario: USUARIOS_TESTE[1],
+  usuario: FALLBACK_USUARIOS[0]!,
+  usuariosDisponiveis: FALLBACK_USUARIOS,
   personificar: () => {},
-  usuariosDisponiveis: USUARIOS_TESTE,
-  modulosPermitidos: TODOS_MODULOS,
-  podeAcessar: () => true,
-  getPermissoesOperador: () => PERMISSOES_PADRAO_OPERADOR,
-  setPermissoesOperador: () => {},
+  pode: () => true,
+  recarregarAuth: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [perfilAtivo, setPerfilAtivo] = useState<PerfilAcesso>("Gestor");
-  const [perms, setPerms] = useState<PermsMap>({});
+  const [usuarios, setUsuarios] = useState<UsuarioAuth[]>(FALLBACK_USUARIOS);
+  const [loginAtivo, setLoginAtivo] = useState<string>("paulo.ribeiro");
 
-  useEffect(() => {
+  const recarregarAuth = useCallback(async () => {
     try {
-      const salvo = localStorage.getItem(STORAGE_PERFIL) as PerfilAcesso | null;
-      if (salvo && ["Administrador", "Gestor", "Operador"].includes(salvo)) setPerfilAtivo(salvo);
-      const p = localStorage.getItem(STORAGE_PERMS);
-      if (p) setPerms(JSON.parse(p));
+      const ctx = await getContextoAuth();
+      if (ctx?.usuarios?.length) {
+        setUsuarios(ctx.usuarios);
+      }
     } catch {
-      // localStorage indisponível
+      // Mantém fallback durante testes/SSR sem banco
     }
   }, []);
 
-  const usuario = USUARIOS_TESTE.find((u) => u.perfil === perfilAtivo) ?? USUARIOS_TESTE[1];
-
-  const getPermissoesOperador = (matricula: string): ModuloKey[] =>
-    perms[matricula] ?? PERMISSOES_PADRAO_OPERADOR;
-
-  const setPermissoesOperador = (matricula: string, modulos: ModuloKey[]) => {
-    const next = { ...perms, [matricula]: modulos };
-    setPerms(next);
+  useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_PERMS, JSON.stringify(next));
+      const salvo = localStorage.getItem(STORAGE_LOGIN);
+      if (salvo) setLoginAtivo(salvo);
     } catch {
       // ignora
     }
-  };
+    void recarregarAuth();
+  }, [recarregarAuth]);
 
-  const modulosPermitidos: ModuloKey[] =
-    usuario.perfil === "Administrador"
-      ? TODOS_MODULOS
-      : usuario.perfil === "Gestor"
-        ? [...PERMISSOES_PADRAO_OPERADOR, ...MODULOS_GESTOR]
-        : getPermissoesOperador(usuario.matricula);
+  const usuario = useMemo(() => {
+    return usuarios.find((u) => u.login === loginAtivo) ?? usuarios[0] ?? FALLBACK_USUARIOS[0]!;
+  }, [usuarios, loginAtivo]);
 
-  const personificar = (novoPerfil: PerfilAcesso) => {
-    setPerfilAtivo(novoPerfil);
-    try {
-      localStorage.setItem(STORAGE_PERFIL, novoPerfil);
-    } catch {
-      // ignora
-    }
-    const u = USUARIOS_TESTE.find((x) => x.perfil === novoPerfil);
-    if (u) toast.info(`Personificando: ${u.nome}`, { description: `Perfil: ${u.perfil} · ${u.descricao}` });
-  };
+  const permSet = useMemo(
+    () => new Set(usuario.permissoes.map((p) => `${p.modulo}_${p.acao}`)),
+    [usuario],
+  );
+
+  const pode = useCallback(
+    (modulo: Modulo, acao: Acao = "VISUALIZAR") => permSet.has(`${modulo}_${acao}`),
+    [permSet],
+  );
+
+  const personificar = useCallback(
+    (novoLogin: string) => {
+      setLoginAtivo(novoLogin);
+      try {
+        localStorage.setItem(STORAGE_LOGIN, novoLogin);
+      } catch {
+        // ignora
+      }
+      const u = usuarios.find((x) => x.login === novoLogin);
+      if (u) {
+        toast.info(`Personificando: ${u.nome}`, {
+          description: `Login: ${u.login} · Grupo: ${u.grupoNome} (${u.autenticacaoAd ? "AD/LDAP" : "Local"})`,
+        });
+      }
+    },
+    [usuarios],
+  );
 
   return (
     <AuthContext.Provider
       value={{
         usuario,
+        usuariosDisponiveis: usuarios,
         personificar,
-        usuariosDisponiveis: USUARIOS_TESTE,
-        modulosPermitidos,
-        podeAcessar: (m) => modulosPermitidos.includes(m),
-        getPermissoesOperador,
-        setPermissoesOperador,
+        pode,
+        recarregarAuth,
       }}
     >
       {children}

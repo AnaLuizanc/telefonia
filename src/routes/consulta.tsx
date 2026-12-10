@@ -115,7 +115,7 @@ function Consulta() {
                 Catálogo Telefônico Oficial
               </span>
               <span className="block text-[11px] text-muted-foreground">
-                SISTEL · Guia de Ramais Municipais
+                Telefonar · Guia de Ramais Municipais
               </span>
             </div>
           </div>
@@ -533,7 +533,7 @@ function Consulta() {
           </div>
 
           <div className="text-center text-xs sm:text-right">
-            <div>SISTEL — Gestão Integrada de Telefonia Municipal</div>
+            <div>Telefonar — Gestão Integrada de Telefonia Municipal</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground">
               Transparência Pública e Acesso à Informação
             </div>

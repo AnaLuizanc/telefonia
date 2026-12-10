@@ -20,8 +20,11 @@ import { Route as EmprestimosRouteImport } from './routes/emprestimos'
 import { Route as EquipeRouteImport } from './routes/equipe'
 import { Route as FornecedoresRouteImport } from './routes/fornecedores'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as GruposPermissaoRouteImport } from './routes/grupos-permissao'
 import { Route as LogsRouteImport } from './routes/logs'
+import { Route as MarcasRouteImport } from './routes/marcas'
 import { Route as RamaisRouteImport } from './routes/ramais'
+import { Route as SetoresRouteImport } from './routes/setores'
 import { Route as RelatoriosInatividadeRouteImport } from './routes/relatorios.inatividade'
 import { Route as RelatoriosInventarioRouteImport } from './routes/relatorios.inventario'
 
@@ -80,14 +83,29 @@ const FuncionariosRoute = FuncionariosRouteImport.update({
   path: '/funcionarios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GruposPermissaoRoute = GruposPermissaoRouteImport.update({
+  id: '/grupos-permissao',
+  path: '/grupos-permissao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LogsRoute = LogsRouteImport.update({
   id: '/logs',
   path: '/logs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MarcasRoute = MarcasRouteImport.update({
+  id: '/marcas',
+  path: '/marcas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RamaisRoute = RamaisRouteImport.update({
   id: '/ramais',
   path: '/ramais',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetoresRoute = SetoresRouteImport.update({
+  id: '/setores',
+  path: '/setores',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RelatoriosInatividadeRoute = RelatoriosInatividadeRouteImport.update({
@@ -113,8 +131,11 @@ export interface FileRoutesByFullPath {
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/grupos-permissao': typeof GruposPermissaoRoute
   '/logs': typeof LogsRoute
+  '/marcas': typeof MarcasRoute
   '/ramais': typeof RamaisRoute
+  '/setores': typeof SetoresRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
   '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
@@ -130,8 +151,11 @@ export interface FileRoutesByTo {
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/grupos-permissao': typeof GruposPermissaoRoute
   '/logs': typeof LogsRoute
+  '/marcas': typeof MarcasRoute
   '/ramais': typeof RamaisRoute
+  '/setores': typeof SetoresRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
   '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
@@ -148,8 +172,11 @@ export interface FileRoutesById {
   '/equipe': typeof EquipeRoute
   '/fornecedores': typeof FornecedoresRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/grupos-permissao': typeof GruposPermissaoRoute
   '/logs': typeof LogsRoute
+  '/marcas': typeof MarcasRoute
   '/ramais': typeof RamaisRoute
+  '/setores': typeof SetoresRoute
   '/relatorios/inatividade': typeof RelatoriosInatividadeRoute
   '/relatorios/inventario': typeof RelatoriosInventarioRoute
 }
@@ -167,8 +194,11 @@ export interface FileRouteTypes {
     | '/equipe'
     | '/fornecedores'
     | '/funcionarios'
+    | '/grupos-permissao'
     | '/logs'
+    | '/marcas'
     | '/ramais'
+    | '/setores'
     | '/relatorios/inatividade'
     | '/relatorios/inventario'
   fileRoutesByTo: FileRoutesByTo
@@ -184,8 +214,11 @@ export interface FileRouteTypes {
     | '/equipe'
     | '/fornecedores'
     | '/funcionarios'
+    | '/grupos-permissao'
     | '/logs'
+    | '/marcas'
     | '/ramais'
+    | '/setores'
     | '/relatorios/inatividade'
     | '/relatorios/inventario'
   id:
@@ -201,8 +234,11 @@ export interface FileRouteTypes {
     | '/equipe'
     | '/fornecedores'
     | '/funcionarios'
+    | '/grupos-permissao'
     | '/logs'
+    | '/marcas'
     | '/ramais'
+    | '/setores'
     | '/relatorios/inatividade'
     | '/relatorios/inventario'
   fileRoutesById: FileRoutesById
@@ -219,8 +255,11 @@ export interface RootRouteChildren {
   EquipeRoute: typeof EquipeRoute
   FornecedoresRoute: typeof FornecedoresRoute
   FuncionariosRoute: typeof FuncionariosRoute
+  GruposPermissaoRoute: typeof GruposPermissaoRoute
   LogsRoute: typeof LogsRoute
+  MarcasRoute: typeof MarcasRoute
   RamaisRoute: typeof RamaisRoute
+  SetoresRoute: typeof SetoresRoute
   RelatoriosInatividadeRoute: typeof RelatoriosInatividadeRoute
   RelatoriosInventarioRoute: typeof RelatoriosInventarioRoute
 }
@@ -304,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FuncionariosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/grupos-permissao': {
+      id: '/grupos-permissao'
+      path: '/grupos-permissao'
+      fullPath: '/grupos-permissao'
+      preLoaderRoute: typeof GruposPermissaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/logs': {
       id: '/logs'
       path: '/logs'
@@ -311,11 +357,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/marcas': {
+      id: '/marcas'
+      path: '/marcas'
+      fullPath: '/marcas'
+      preLoaderRoute: typeof MarcasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ramais': {
       id: '/ramais'
       path: '/ramais'
       fullPath: '/ramais'
       preLoaderRoute: typeof RamaisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setores': {
+      id: '/setores'
+      path: '/setores'
+      fullPath: '/setores'
+      preLoaderRoute: typeof SetoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/relatorios/inatividade': {
@@ -347,8 +407,11 @@ const rootRouteChildren: RootRouteChildren = {
   EquipeRoute: EquipeRoute,
   FornecedoresRoute: FornecedoresRoute,
   FuncionariosRoute: FuncionariosRoute,
+  GruposPermissaoRoute: GruposPermissaoRoute,
   LogsRoute: LogsRoute,
+  MarcasRoute: MarcasRoute,
   RamaisRoute: RamaisRoute,
+  SetoresRoute: SetoresRoute,
   RelatoriosInatividadeRoute: RelatoriosInatividadeRoute,
   RelatoriosInventarioRoute: RelatoriosInventarioRoute,
 }

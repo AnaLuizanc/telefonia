@@ -25,6 +25,15 @@ import { Btn, Label, PageHeader, Pill, Td, Th } from "@/components/sistel/ui";
 import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
 import { useSave } from "@/lib/use-save";
 import Swal from "sweetalert2";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
+import {
+  MAX_ANEXO_BYTES,
+  STATUS_CONSERVACAO_OPCOES,
+  formatFileSize,
+  labelStatusConservacao,
+  type StatusConservacao,
+} from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { buscarServidor, getEmprestimoOpcoes } from "@/server/queries";
 import { criarEmprestimo, devolverEmprestimo, editarEmprestimo } from "@/server/mutations";
@@ -56,19 +65,21 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 
 function Emprestimos() {
   const { celulares, chips, emprestimos, servidores } = Route.useLoaderData();
+  const { usuario, pode } = useAuth();
+  const canManage = pode("EMPRESTIMOS", "GERENCIAR");
   const [open, setOpen] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [visualizando, setVisualizando] = useState<(typeof emprestimos)[number] | null>(null);
   const [visualizandoPdf, setVisualizandoPdf] = useState<(typeof emprestimos)[number] | null>(null);
   const [devolvendo, setDevolvendo] = useState<(typeof emprestimos)[number] | null>(null);
-  const [devForm, setDevForm] = useState({ dataDevolucao: "", conservacaoDevolucao: "Bom", celular: false, chip: false });
+  const [devForm, setDevForm] = useState<{ dataDevolucao: string; conservacaoDevolucao: StatusConservacao; celular: boolean; chip: boolean }>({ dataDevolucao: "", conservacaoDevolucao: "BOM", celular: false, chip: false });
   const [termoPesquisa, setTermoPesquisa] = useState("");
   const hoje = () => new Date().toISOString().split("T")[0] || "";
   const buscar = useServerFn(buscarServidor);
   const [q, setQ] = useState("");
   const [servidor, setServidor] = useState<(typeof servidores)[number] | null>(null);
   const [buscou, setBuscou] = useState(false);
-  const [file, setFile] = useState<string | null>(null);
+  const [file, setFile] = useState<{ nome: string; tamanho: number } | null>(null);
   const [drag, setDrag] = useState(false);
   const { saving, run } = useSave();
 
@@ -77,7 +88,7 @@ function Emprestimos() {
     chipNumero: "",
     dataEntrega: new Date().toISOString().split("T")[0] || "",
     dataDevolucaoPrevista: "",
-    conservacaoEntrega: "Bom",
+    conservacaoEntrega: "BOM" as StatusConservacao,
     observacoes: "",
   });
 
@@ -101,7 +112,7 @@ function Emprestimos() {
       chipNumero: "",
       dataEntrega: hoje(),
       dataDevolucaoPrevista: "",
-      conservacaoEntrega: "Bom",
+      conservacaoEntrega: "BOM",
       observacoes: "",
     });
     setOpen(true);
@@ -131,13 +142,13 @@ function Emprestimos() {
     // Na edição, não exibe alerta de pendência para os itens do próprio empréstimo
     setServidor({ ...serv, pendencia: null });
     setBuscou(true);
-    setFile(e.termoPdf ? e.termoPdf.split("/").pop() || e.termoPdf : null);
+    setFile(e.termoAnexo ? { nome: e.termoAnexo.nome, tamanho: e.termoAnexo.tamanho } : null);
     setForm({
       celularImei: e.celularImei ?? "",
       chipNumero: e.chipNumero ?? "",
       dataEntrega: e.dataEntregaRaw ?? hoje(),
       dataDevolucaoPrevista: e.devolucaoPrevistaRaw ?? "",
-      conservacaoEntrega: e.conservacaoEntrega ?? "Bom",
+      conservacaoEntrega: (e.conservacaoEntrega as StatusConservacao) || "BOM",
       observacoes: e.observacoes ?? "",
     });
     setOpen(true);
@@ -214,8 +225,10 @@ function Emprestimos() {
             dataEntrega: form.dataEntrega,
             dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
             conservacaoEntrega: form.conservacaoEntrega,
-            termoResponsabilidadePdf: file || undefined,
+            termoNome: file?.nome,
+            termoTamanho: file?.tamanho,
             observacoes: form.observacoes || undefined,
+            atorLogin: usuario.login,
           },
         });
       } else {
@@ -227,8 +240,10 @@ function Emprestimos() {
             dataEntrega: form.dataEntrega,
             dataDevolucaoPrevista: form.dataDevolucaoPrevista || undefined,
             conservacaoEntrega: form.conservacaoEntrega,
-            termoResponsabilidadePdf: file || undefined,
+            termoNome: file?.nome,
+            termoTamanho: file?.tamanho,
             observacoes: form.observacoes || undefined,
+            atorLogin: usuario.login,
           },
         });
       }
@@ -246,7 +261,7 @@ function Emprestimos() {
         chipNumero: "",
         dataEntrega: hoje(),
         dataDevolucaoPrevista: "",
-        conservacaoEntrega: "Bom",
+        conservacaoEntrega: "BOM",
         observacoes: "",
       });
     }
@@ -263,6 +278,7 @@ function Emprestimos() {
           conservacaoDevolucao: devForm.conservacaoDevolucao,
           devolverCelular: devForm.celular,
           devolverChip: devForm.chip,
+          atorLogin: usuario.login,
         },
       });
     }, "Devolução registrada com sucesso!");
@@ -312,7 +328,7 @@ function Emprestimos() {
       <PageHeader
         title="Empréstimos e Devoluções"
         subtitle="Cessão de celular móvel e/ou chip a servidor municipal"
-        actions={<Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>}
+        actions={canManage ? <Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn> : undefined}
       />
 
       <div className="card-surface overflow-hidden">
@@ -341,7 +357,7 @@ function Emprestimos() {
                 Comece registrando a cessão de um aparelho celular ou chip de operadora para um servidor municipal.
               </p>
             </div>
-            <Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>
+            {canManage && <Btn onClick={handleNovoEmprestimo}><Plus className="h-4 w-4" /> Novo Empréstimo</Btn>}
           </div>
         ) : emprestimosFiltrados.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
@@ -390,7 +406,7 @@ function Emprestimos() {
                         >
                           <Eye className="h-3.5 w-3.5 text-muted-foreground" /> Visualizar
                         </button>
-                        {e.status !== "Devolvido" && (
+                        {canManage && e.status !== "Devolvido" && (
                           <>
                             <button
                               type="button"
@@ -404,7 +420,7 @@ function Emprestimos() {
                               type="button"
                               onClick={() => {
                                 setDevolvendo(e);
-                                setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "Bom", celular: !!e.celularPendente, chip: !!e.chipPendente });
+                                setDevForm({ dataDevolucao: hoje(), conservacaoDevolucao: "BOM", celular: !!e.celularPendente, chip: !!e.chipPendente });
                               }}
                               className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                               title="Registrar devolução"
@@ -558,12 +574,12 @@ function Emprestimos() {
                   <div className="flex flex-col gap-1.5 text-xs">
                     <div>
                       <span className="text-muted-foreground">Na Entrega: </span>
-                      <span className="font-medium text-navy">{visualizando.conservacaoEntrega}</span>
+                      <span className="font-medium text-navy">{labelStatusConservacao(visualizando.conservacaoEntrega)}</span>
                     </div>
-                    {visualizando.conservacaoDevolucao !== "—" && (
+                    {visualizando.conservacaoDevolucao && (
                       <div>
                         <span className="text-muted-foreground">Na Devolução: </span>
-                        <span className="font-medium text-navy">{visualizando.conservacaoDevolucao}</span>
+                        <span className="font-medium text-navy">{labelStatusConservacao(visualizando.conservacaoDevolucao)}</span>
                       </div>
                     )}
                   </div>
@@ -591,7 +607,7 @@ function Emprestimos() {
                     </div>
                     <div>
                       <div className="font-mono text-xs font-semibold text-foreground group-hover:text-primary">
-                        {visualizando.termoPdf ? visualizando.termoPdf.split("/").pop() : `termo-responsabilidade-${visualizando.matricula}.pdf`}
+                        {visualizando.termoAnexo ? `${visualizando.termoAnexo.nome} (${formatFileSize(visualizando.termoAnexo.tamanho)})` : `termo-responsabilidade-${visualizando.matricula}.pdf`}
                       </div>
                       <div className="text-[11px] text-muted-foreground">
                         Documento oficial formatado · Clique para visualizar
@@ -615,7 +631,7 @@ function Emprestimos() {
             {/* Rodapé do Modal com Ações */}
             <div className="mt-6 flex items-center justify-between border-t pt-4">
               <div className="flex items-center gap-2">
-                {visualizando.status !== "Devolvido" && (
+                {canManage && visualizando.status !== "Devolvido" && (
                   <>
                     <Btn
                       type="button"
@@ -639,7 +655,7 @@ function Emprestimos() {
                         setDevolvendo(target);
                         setDevForm({
                           dataDevolucao: hoje(),
-                          conservacaoDevolucao: "Bom",
+                          conservacaoDevolucao: "BOM",
                           celular: !!target.celularPendente,
                           chip: !!target.chipPendente,
                         });
@@ -671,10 +687,10 @@ function Emprestimos() {
                 </span>
                 <div>
                   <div className="font-mono text-xs font-semibold text-foreground">
-                    {visualizandoPdf.termoPdf ? visualizandoPdf.termoPdf.split("/").pop() : `termo-responsabilidade-${visualizandoPdf.matricula}.pdf`}
+                    {visualizandoPdf.termoAnexo ? visualizandoPdf.termoAnexo.nome : `termo-responsabilidade-${visualizandoPdf.matricula}.pdf`}
                   </div>
                   <div className="text-[10px] text-muted-foreground">
-                    Termo de Cessão e Responsabilidade Oficial · SISTEL
+                    Termo de Cessão e Responsabilidade Oficial · Telefonar
                   </div>
                 </div>
               </div>
@@ -715,7 +731,7 @@ function Emprestimos() {
                     Secretaria Municipal de Administração e Recursos Humanos
                   </div>
                   <div className="text-[11px] font-medium text-neutral-500">
-                    SISTEL — Sistema Integrado de Gestão de Telefonia Municipal
+                    Telefonar — Sistema de Gestão de Telefonia Municipal
                   </div>
                 </div>
 
@@ -778,7 +794,7 @@ function Emprestimos() {
                             <td className="p-2 font-medium">Aparelho Celular</td>
                             <td className="p-2">{visualizandoPdf.celularMarca} {visualizandoPdf.celularModelo}</td>
                             <td className="p-2 font-mono">IMEI: {visualizandoPdf.celularImei}</td>
-                            <td className="p-2 text-center">{visualizandoPdf.conservacaoEntrega}</td>
+                            <td className="p-2 text-center">{labelStatusConservacao(visualizandoPdf.conservacaoEntrega)}</td>
                           </tr>
                         )}
                         {visualizandoPdf.chipNumero && (
@@ -789,7 +805,7 @@ function Emprestimos() {
                               Linha: {visualizandoPdf.chipNumero}
                               {visualizandoPdf.chipIccid ? ` (ICCID: ${visualizandoPdf.chipIccid})` : ""}
                             </td>
-                            <td className="p-2 text-center">{visualizandoPdf.conservacaoEntrega}</td>
+                            <td className="p-2 text-center">{labelStatusConservacao(visualizandoPdf.conservacaoEntrega)}</td>
                           </tr>
                         )}
                       </tbody>
@@ -810,7 +826,7 @@ function Emprestimos() {
                       <strong>Cláusula 2ª:</strong> O servidor compromete-se a utilizar o(s) bem(ns) exclusivamente no estrito desempenho das suas atribuições públicas, zelando pela sua integridade física, guarda e correta manutenção, sendo expressamente vedada a cessão, transferência ou empréstimo a terceiros não autorizados.
                     </p>
                     <p>
-                      <strong>Cláusula 3ª:</strong> Em caso de furto, roubo, perda ou avaria do equipamento, o servidor compromete-se a lavrar o competente Boletim de Ocorrência (quando couber) e comunicar imediatamente ao setor responsável pelo gerenciamento de telefonia (SISTEL) para o bloqueio do IMEI/linha e adoção das providências cabíveis.
+                      <strong>Cláusula 3ª:</strong> Em caso de furto, roubo, perda ou avaria do equipamento, o servidor compromete-se a lavrar o competente Boletim de Ocorrência (quando couber) e comunicar imediatamente ao setor responsável pelo gerenciamento de telefonia (Telefonar) para o bloqueio do IMEI/linha e adoção das providências cabíveis.
                     </p>
                     <p>
                       <strong>Cláusula 4ª:</strong> O servidor obriga-se a devolver o(s) equipamento(s) nas mesmas condições de conservação em que foram entregues (ressalvado o desgaste natural pelo uso regular) em qualquer hipótese de desvinculação do cargo, exoneração, licença prolongada, cessação do motivo do empréstimo ou mediante convocação da administração.
@@ -855,13 +871,13 @@ function Emprestimos() {
                         Gestão de Telefonia Municipal
                       </div>
                       <div className="text-[11px] text-neutral-500">
-                        SISTEL — Prefeitura Municipal
+                        Telefonar — Prefeitura Municipal
                       </div>
                     </div>
                   </div>
 
                   <div className="mt-8 border-t border-dashed border-neutral-300 pt-2 text-center font-mono text-[10px] text-neutral-400">
-                    Certificação Digital SISTEL: SHA256:{visualizandoPdf.id}{visualizandoPdf.matricula}{visualizandoPdf.dataEntregaRaw?.replace(/-/g, "")} · Registro no Banco de Dados Municipal
+                    Certificação Digital Telefonar: SHA256:{visualizandoPdf.id}{visualizandoPdf.matricula}{visualizandoPdf.dataEntregaRaw?.replace(/-/g, "")} · Registro no Banco de Dados Municipal
                   </div>
                 </div>
               </div>
@@ -922,12 +938,11 @@ function Emprestimos() {
                   required
                   className="field"
                   value={devForm.conservacaoDevolucao}
-                  onChange={(ev) => setDevForm({ ...devForm, conservacaoDevolucao: ev.target.value })}
+                  onChange={(ev) => setDevForm({ ...devForm, conservacaoDevolucao: ev.target.value as StatusConservacao })}
                 >
-                  <option value="Novo">Novo</option>
-                  <option value="Bom">Bom</option>
-                  <option value="Regular">Regular</option>
-                  <option value="Ruim">Ruim</option>
+                  {STATUS_CONSERVACAO_OPCOES.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -1175,12 +1190,11 @@ function Emprestimos() {
                       required
                       className="field"
                       value={form.conservacaoEntrega}
-                      onChange={(e) => setForm({ ...form, conservacaoEntrega: e.target.value })}
+                      onChange={(e) => setForm({ ...form, conservacaoEntrega: e.target.value as StatusConservacao })}
                     >
-                      <option value="Novo">Novo</option>
-                      <option value="Bom">Bom</option>
-                      <option value="Regular">Regular</option>
-                      <option value="Ruim">Ruim</option>
+                      {STATUS_CONSERVACAO_OPCOES.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="md:col-span-2">
@@ -1209,7 +1223,14 @@ function Emprestimos() {
                   onDrop={(e) => {
                     e.preventDefault();
                     setDrag(false);
-                    setFile(e.dataTransfer.files[0]?.name ?? null);
+                    const f = e.dataTransfer.files[0];
+                    if (f) {
+                      if (f.size > MAX_ANEXO_BYTES) {
+                        toast.error(`Arquivo excede o limite de ${formatFileSize(MAX_ANEXO_BYTES)}.`);
+                      } else {
+                        setFile({ nome: f.name, tamanho: f.size });
+                      }
+                    }
                   }}
                   className={cn(
                     "flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-8 text-center transition-colors",
@@ -1220,12 +1241,21 @@ function Emprestimos() {
                     type="file"
                     accept="application/pdf"
                     className="hidden"
-                    onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      if (f.size > MAX_ANEXO_BYTES) {
+                        toast.error(`Arquivo excede o limite de ${formatFileSize(MAX_ANEXO_BYTES)}.`);
+                        e.target.value = "";
+                        return;
+                      }
+                      setFile({ nome: f.name, tamanho: f.size });
+                    }}
                   />
                   {file ? (
                     <div className="flex flex-col items-center gap-2">
                       <FileCheck2 className="h-10 w-10 text-success" />
-                      <div className="font-medium text-navy">{file}</div>
+                      <div className="font-medium text-navy">{file.nome} ({formatFileSize(file.tamanho)})</div>
                       <div className="text-xs text-muted-foreground">Arquivo pronto · Clique para substituir</div>
                       <button
                         type="button"

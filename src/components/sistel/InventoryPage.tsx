@@ -1,40 +1,44 @@
 import { useState, type ReactNode } from "react";
-import { Plus, Pencil, Search, X, Eye } from "lucide-react";
-import { AppShell } from "@/components/sistel/AppShell";
-import { Btn, Label, PageHeader, Td, Th } from "@/components/sistel/ui";
-import { LoadingOverlay } from "@/components/sistel/LoadingOverlay";
-import { useSave } from "@/lib/use-save";
-import { masks, type MaskName } from "@/lib/masks";
+import { Plus, Search, Pencil, X, Eye, Trash2, History } from "lucide-react";
+import Swal from "sweetalert2";
+import { AppShell } from "./AppShell";
+import { LoadingOverlay } from "./LoadingOverlay";
+import { Btn, Label, PageHeader, Td, Th } from "./ui";
 import { cn } from "@/lib/utils";
+import { masks, type MaskName } from "@/lib/masks";
+import { useSave } from "@/lib/use-save";
+import { useAuth } from "@/lib/auth";
+import type { Modulo } from "@/lib/domain";
+import type { AuditMeta } from "@/server/queries";
 
-const centered = (h: string) => /^(estado|status|perfil|ação|exportar|total de ativos)$/i.test(h);
+export type SelectOption = string | { value: string; label: string };
 
 export type Field = {
   name: string;
   label: string;
-  required?: boolean;
-  mono?: boolean;
+  required?: boolean | undefined;
+  type?: string;
   placeholder?: string;
-  options?: string[];
+  options?: SelectOption[];
   full?: boolean;
-  /** Input kind. "permissions" renders a visualizar/gerenciar matrix for each module in `options`. */
-  type?: "text" | "textarea" | "date" | "datetime-local" | "number" | "password" | "email" | "url" | "tel" | "file" | "checkbox" | "permissions";
-  hint?: string;
-  /** Aplica máscara e limite de tamanho ao campo de texto. */
+  mono?: boolean;
+  hint?: string | undefined;
   mask?: MaskName;
-  /** Na edição o campo deixa de ser obrigatório (ex.: senha). */
-  optionalOnEdit?: boolean;
-  /** Dica exibida no lugar de hint durante a edição. */
-  editHint?: string;
+  disabled?: boolean | undefined;
   disabledOnEdit?: boolean;
-  disabled?: boolean;
+  optionalOnEdit?: boolean;
   hideOnCreate?: boolean;
+  editHint?: string;
+  min?: number | string;
+  max?: number | string;
+  step?: number | string;
+  maxLength?: number;
 };
 
 function MaskedInput({
   f,
   cls,
-  value = "",
+  value,
   onChange,
 }: {
   f: Field;
@@ -47,19 +51,32 @@ function MaskedInput({
     <input
       name={f.name}
       required={f.required}
+      disabled={f.disabled}
       type={f.mask === "email" ? "email" : (f.type ?? "text")}
-      className={cls}
+      className={cn(cls, f.disabled && "cursor-not-allowed bg-muted opacity-70")}
       placeholder={f.placeholder}
       value={value}
+      min={f.min}
+      max={f.max}
+      step={f.step}
+      maxLength={f.maxLength ?? m?.maxLength}
       onChange={(e) => {
         const val = m ? m.format(e.target.value) : e.target.value;
         onChange?.(val);
       }}
       {...(m
-        ? { maxLength: m.maxLength, inputMode: m.inputMode, title: m.title, ...(m.pattern ? { pattern: m.pattern } : {}) }
+        ? {
+            inputMode: m.inputMode,
+            title: m.title,
+            ...(m.pattern ? { pattern: m.pattern } : {}),
+          }
         : {})}
     />
   );
+}
+
+function normalizeOptions(options: SelectOption[]): { value: string; label: string }[] {
+  return options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
 }
 
 function FieldInput({
@@ -72,7 +89,10 @@ function FieldInput({
   onChange: (v: any) => void;
 }) {
   const cls = f.mono ? "field font-mono" : "field";
-  if (f.options && f.type !== "permissions") {
+  if (f.options) {
+    const opts = normalizeOptions(f.options);
+    const hasCurrent = value && !opts.some((o) => o.value === String(value));
+    const list = hasCurrent ? [{ value: String(value), label: String(value) }, ...opts] : opts;
     return (
       <select
         name={f.name}
@@ -83,9 +103,9 @@ function FieldInput({
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">Selecione...</option>
-        {(value && !f.options.includes(value) ? [value, ...f.options] : f.options).map((o) => (
-          <option key={o} value={o}>
-            {o}
+        {list.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </select>
@@ -97,6 +117,7 @@ function FieldInput({
         <textarea
           name={f.name}
           required={f.required}
+          disabled={f.disabled}
           className="field min-h-20"
           rows={3}
           placeholder={f.placeholder}
@@ -106,15 +127,16 @@ function FieldInput({
       );
     case "checkbox":
       return (
-        <label className="flex items-center gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+        <label className="flex cursor-pointer items-center gap-2 rounded-md border bg-muted/40 p-3 text-sm">
           <input
             name={f.name}
             type="checkbox"
+            disabled={f.disabled}
             className="h-4 w-4"
             checked={!!value}
             onChange={(e) => onChange(e.target.checked)}
-          />{" "}
-          {f.placeholder ?? "Sim"}
+          />
+          <span>{f.placeholder ?? "Sim"}</span>
         </label>
       );
     case "file":
@@ -126,31 +148,6 @@ function FieldInput({
           className="field file:mr-3 file:rounded file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm"
         />
       );
-    case "permissions":
-      return (
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <Th>Módulo</Th>
-              <Th className="text-center">Visualizar</Th>
-              <Th className="text-center">Gerenciar</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {(f.options ?? []).map((m) => (
-              <tr key={m}>
-                <Td>{m}</Td>
-                <Td className="text-center">
-                  <input type="checkbox" aria-label={`Visualizar ${m}`} />
-                </Td>
-                <Td className="text-center">
-                  <input type="checkbox" aria-label={`Gerenciar ${m}`} />
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      );
     default:
       return <MaskedInput f={f} cls={cls} value={value ?? ""} onChange={onChange} />;
   }
@@ -159,9 +156,9 @@ function FieldInput({
 export type Column<T> = { header: string; className?: string; render: (row: T) => ReactNode };
 
 type Props<T> = {
+  modulo?: Modulo;
   title: string;
   subtitle: string;
-  /** Omit for read-only pages (no create button, no edit column). */
   newLabel?: string;
   modalTitle?: string;
   searchPlaceholder: string;
@@ -170,26 +167,29 @@ type Props<T> = {
   searchText: (row: T) => string;
   columns: Column<T>[];
   fields?: Field[];
-  onSave?: (data: Record<string, any>, isEdit?: boolean, originalRow?: T) => Promise<unknown>;
+  defaultFormData?: Record<string, any>;
+  onSave?: (data: any, isEdit?: boolean, originalRow?: T) => Promise<unknown>;
+  onDelete?: (row: T) => Promise<unknown>;
+  deleteConfirmLabel?: (row: T) => string;
   mapRowToForm?: (row: T) => Record<string, any>;
-  /** Define por linha se o botão Editar aparece (padrão: sempre). */
+  getAudit?: (row: T) => AuditMeta | undefined;
   canEditRow?: (row: T) => boolean;
-  /** Conteúdo extra renderizado abaixo da tabela. */
+  canDeleteRow?: (row: T) => boolean;
   footer?: ReactNode;
-  /** Botões extras na coluna de ações de cada linha. */
   rowActions?: (row: T) => ReactNode;
-  /** Conteúdo extra dentro do modal de cadastro/edição. */
   formExtra?: (ctx: {
     isEdit: boolean;
     row: T | null;
-    formData: Record<string, any>;
+    formData: any;
     setField: (name: string, value: any) => void;
   }) => ReactNode;
-  /** Conteúdo renderizado entre o PageHeader e a tabela (ex.: abas de navegação). */
+  viewExtra?: (row: T) => ReactNode;
   headerExtra?: ReactNode;
+  toolbarExtra?: ReactNode;
 };
 
 export function InventoryPage<T>({
+  modulo,
   title,
   subtitle,
   newLabel,
@@ -200,15 +200,25 @@ export function InventoryPage<T>({
   searchText,
   columns,
   fields = [],
+  defaultFormData,
   onSave,
+  onDelete,
+  deleteConfirmLabel,
   mapRowToForm,
+  getAudit,
   canEditRow,
+  canDeleteRow,
   footer,
   rowActions,
   formExtra,
+  viewExtra,
   headerExtra,
+  toolbarExtra,
 }: Props<T>) {
-  const editable = !!newLabel;
+  const { pode } = useAuth();
+  const canManage = !!newLabel && (!modulo || pode(modulo, "GERENCIAR"));
+  const canDelete = !!onDelete && (!modulo || pode(modulo, "EXCLUIR"));
+
   const [open, setOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewingRow, setViewingRow] = useState<T | null>(null);
@@ -218,96 +228,125 @@ export function InventoryPage<T>({
   const [formData, setFormData] = useState<Record<string, any>>({});
   const { saving, run } = useSave();
 
-  const filtered = rows.filter((r) => searchText(r).toLowerCase().includes(q.trim().toLowerCase()));
-
-  const handleView = (row: T) => {
-    setViewingRow(row);
-    if (mapRowToForm) {
-      setFormData(mapRowToForm(row));
-    } else {
-      const initial: Record<string, any> = {};
-      fields.forEach((f) => {
-        initial[f.name] = (row as any)[f.name] ?? "";
-      });
-      setFormData(initial);
-    }
-    setViewOpen(true);
-  };
+  const filtered = rows.filter((r) => searchText(r).toLowerCase().includes(q.toLowerCase()));
 
   const handleCreate = () => {
     setIsEdit(false);
     setEditingRow(null);
-    const initial: Record<string, any> = {};
-    fields.forEach((f) => {
-      if (f.type === "checkbox") initial[f.name] = false;
-      else initial[f.name] = "";
-    });
-    setFormData(initial);
+    setFormData(defaultFormData ? { ...defaultFormData } : {});
     setOpen(true);
   };
 
   const handleEdit = (row: T) => {
     setIsEdit(true);
     setEditingRow(row);
-    if (mapRowToForm) {
-      setFormData(mapRowToForm(row));
-    } else {
-      const initial: Record<string, any> = {};
-      fields.forEach((f) => {
-        initial[f.name] = (row as any)[f.name] ?? "";
-      });
-      setFormData(initial);
-    }
+    setFormData(mapRowToForm ? mapRowToForm(row) : {});
     setOpen(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleView = (row: T) => {
+    setViewingRow(row);
+    setFormData(mapRowToForm ? mapRowToForm(row) : {});
+    setViewOpen(true);
+  };
+
+  const handleDelete = async (row: T) => {
+    if (!onDelete) return;
+    const alvo = deleteConfirmLabel ? deleteConfirmLabel(row) : "este registro";
+    const { isConfirmed } = await Swal.fire({
+      title: "Confirmar exclusão?",
+      text: `Deseja realmente excluir ${alvo}? Esta ação será registrada na auditoria.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Excluir",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#dc2626",
+      reverseButtons: true,
+    });
+    if (!isConfirmed) return;
+    await run(() => onDelete(row), "Registro excluído com sucesso!");
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!onSave) {
       setOpen(false);
       return;
     }
-
-    const success = await run(async () => {
-      await onSave(formData, isEdit, editingRow ?? undefined);
-    }, isEdit ? "Registro atualizado com sucesso!" : "Registro salvo com sucesso!");
-
-    if (success) {
-      setOpen(false);
-    }
+    const ok = await run(
+      () => onSave(formData, isEdit, editingRow ?? undefined),
+      isEdit ? "Registro atualizado com sucesso!" : "Registro salvo com sucesso!",
+    );
+    if (ok) setOpen(false);
   };
+
+  const formatViewValue = (f: Field, val: any): ReactNode => {
+    if (val === undefined || val === null || val === "") return "—";
+    if (f.type === "checkbox") return val ? "Sim" : "Não";
+    if (f.type === "password") return "•••••••• (sigiloso)";
+    if (f.options) {
+      const found = normalizeOptions(f.options).find((o) => o.value === String(val));
+      if (found) return found.label;
+    }
+    return String(val);
+  };
+
+  const auditMeta = viewingRow ? getAudit?.(viewingRow) : undefined;
 
   return (
     <AppShell>
-      <LoadingOverlay show={saving} label={isEdit ? "Atualizando registro..." : "Salvando registro..."} />
+      <LoadingOverlay show={saving} label="Processando..." />
       <PageHeader
         title={title}
         subtitle={subtitle}
-        actions={editable ? <Btn onClick={handleCreate}><Plus className="h-4 w-4" /> {newLabel}</Btn> : undefined}
+        actions={
+          canManage ? (
+            <Btn onClick={handleCreate}>
+              <Plus className="h-4 w-4" /> {newLabel}
+            </Btn>
+          ) : undefined
+        }
       />
+
       {headerExtra}
+
       <div className="card-surface overflow-hidden">
-        <div className="border-b p-4">
-          <div className="relative max-w-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+          <div className="relative max-w-sm flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input className="field pl-9" placeholder={searchPlaceholder} value={q} onChange={(e) => setQ(e.target.value)} />
+            <input
+              className="field pl-9"
+              placeholder={searchPlaceholder}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
+          {toolbarExtra}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/60">
               <tr>
-                {columns.map((c) => <Th key={c.header} className={cn(c.className ?? "", centered(c.header) && "text-center")}>{c.header}</Th>)}
+                {columns.map((c) => (
+                  <Th key={c.header} className={c.className}>
+                    {c.header}
+                  </Th>
+                ))}
                 <Th className="text-center">Ações</Th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {filtered.map((r) => (
                 <tr key={rowKey(r)} className="odd:bg-card even:bg-muted/60 hover:bg-muted">
-                  {columns.map((c) => <Td key={c.header} className={cn(c.className ?? "", centered(c.header) && "text-center")}>{c.render(r)}</Td>)}
+                  {columns.map((c) => (
+                    <Td key={c.header} className={c.className}>
+                      {c.render(r)}
+                    </Td>
+                  ))}
                   <Td className="text-center">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-1.5">
                       <button
+                        type="button"
                         onClick={() => handleView(r)}
                         className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                         aria-label="Visualizar"
@@ -316,8 +355,9 @@ export function InventoryPage<T>({
                         <Eye className="h-4 w-4" />
                       </button>
                       {rowActions?.(r)}
-                      {editable && (!canEditRow || canEditRow(r)) && (
+                      {canManage && (!canEditRow || canEditRow(r)) && (
                         <button
+                          type="button"
                           onClick={() => handleEdit(r)}
                           className="rounded-md border border-primary/40 bg-primary/10 p-2 text-primary shadow-sm hover:bg-primary hover:text-primary-foreground"
                           aria-label="Editar"
@@ -326,20 +366,36 @@ export function InventoryPage<T>({
                           <Pencil className="h-4 w-4" />
                         </button>
                       )}
+                      {canDelete && (!canDeleteRow || canDeleteRow(r)) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(r)}
+                          className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive shadow-sm hover:bg-destructive hover:text-white"
+                          aria-label="Excluir"
+                          title="Excluir registro"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </Td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><Td className="py-8 text-center text-muted-foreground">Nenhum registro encontrado.</Td></tr>
+                <tr>
+                  <Td className="py-8 text-center text-muted-foreground" colSpan={columns.length + 1}>
+                    Nenhum registro encontrado.
+                  </Td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
+
       {footer}
 
-      {editable && open && (
+      {canManage && open && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <div className="absolute inset-0 bg-navy/50" onClick={() => !saving && setOpen(false)} />
           <form onSubmit={handleSubmit} className="card-surface relative flex max-h-[90vh] w-full max-w-2xl flex-col">
@@ -381,7 +437,12 @@ export function InventoryPage<T>({
                     </div>
                   );
                 })}
-              {formExtra?.({ isEdit, row: editingRow, formData, setField: (name, value) => setFormData((prev) => ({ ...prev, [name]: value })) })}
+              {formExtra?.({
+                isEdit,
+                row: editingRow,
+                formData,
+                setField: (name, value) => setFormData((prev) => ({ ...prev, [name]: value })),
+              })}
             </div>
             <div className="flex justify-end gap-2 border-t px-6 py-4">
               <Btn type="button" variant="outline" disabled={saving} onClick={() => setOpen(false)}>
@@ -416,50 +477,57 @@ export function InventoryPage<T>({
               </button>
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
-              {fields.length > 0 ? (
-                fields.map((f) => {
-                  const val = formData[f.name];
-                  let displayVal: ReactNode = "—";
-                  if (val !== undefined && val !== null && val !== "") {
-                    if (f.type === "checkbox") {
-                      displayVal = val ? "Sim" : "Não";
-                    } else if (f.type === "permissions") {
-                      displayVal = (
-                        <span className="text-xs text-muted-foreground italic">Permissões padrão configuradas</span>
-                      );
-                    } else {
-                      displayVal = String(val);
-                    }
-                  }
-                  return (
-                    <div
-                      key={f.name}
-                      className={f.full || f.type === "textarea" ? "col-span-full rounded-md border bg-muted/20 p-3" : "rounded-md border bg-muted/20 p-3"}
-                    >
-                      <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {f.label}
-                      </span>
-                      <div className={`mt-1 text-sm font-medium text-foreground ${f.mono ? "font-mono" : ""}`}>
-                        {displayVal}
+              {fields.length > 0
+                ? fields
+                    .filter((f) => f.type !== "file" && f.type !== "password")
+                    .map((f) => (
+                      <div
+                        key={f.name}
+                        className={
+                          f.full || f.type === "textarea"
+                            ? "col-span-full rounded-md border bg-muted/20 p-3"
+                            : "rounded-md border bg-muted/20 p-3"
+                        }
+                      >
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          {f.label}
+                        </span>
+                        <div className={cn("mt-1 text-sm font-medium text-foreground", f.mono && "font-mono")}>
+                          {formatViewValue(f, formData[f.name])}
+                        </div>
                       </div>
+                    ))
+                : columns.map((c) => (
+                    <div key={c.header} className="rounded-md border bg-muted/20 p-3">
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {c.header}
+                      </span>
+                      <div className="mt-1 text-sm font-medium text-foreground">{c.render(viewingRow)}</div>
                     </div>
-                  );
-                })
-              ) : (
-                columns.map((c) => (
-                  <div key={c.header} className="rounded-md border bg-muted/20 p-3">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      {c.header}
-                    </span>
-                    <div className="mt-1 text-sm font-medium text-foreground">
-                      {c.render(viewingRow)}
+                  ))}
+
+              {viewExtra?.(viewingRow)}
+
+              {auditMeta && (
+                <div className="col-span-full rounded-md border border-dashed bg-muted/20 p-3 text-xs text-muted-foreground">
+                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-navy">
+                    <History className="h-3.5 w-3.5" /> Metadados de Auditoria (Envers · v{auditMeta.version})
+                  </div>
+                  <div className="grid gap-1 sm:grid-cols-2">
+                    <div>
+                      Criado por <span className="font-mono text-foreground">{auditMeta.createdBy}</span> em{" "}
+                      {auditMeta.createdAt}
+                    </div>
+                    <div>
+                      Última alteração por <span className="font-mono text-foreground">{auditMeta.updatedBy}</span> em{" "}
+                      {auditMeta.updatedAt}
                     </div>
                   </div>
-                ))
+                </div>
               )}
             </div>
-            <div className="flex justify-between items-center border-t px-6 py-4">
-              {editable && (
+            <div className="flex items-center justify-between border-t px-6 py-4">
+              {canManage && (!canEditRow || canEditRow(viewingRow)) && (
                 <Btn
                   type="button"
                   variant="outline"

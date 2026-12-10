@@ -144,7 +144,7 @@ function RelatoriosInventario() {
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-medium text-amber-600">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
-              {cards.celulares.emprestados} emprestados
+              {cards.celulares.emUso} em uso
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1 font-medium text-blue-600">
@@ -179,17 +179,17 @@ function RelatoriosInventario() {
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              {cards.chips.ativos} ativos
+              {cards.chips.emUso} em uso
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1 font-medium text-blue-600">
               <span className="h-2 w-2 rounded-full bg-blue-500" />
               {cards.chips.disponiveis} disponíveis
             </span>
-            {cards.chips.outros > 0 && (
+            {cards.chips.inativos > 0 && (
               <>
                 <span>·</span>
-                <span className="text-muted-foreground">{cards.chips.outros} outros</span>
+                <span className="text-muted-foreground">{cards.chips.inativos} inativos</span>
               </>
             )}
           </div>
